@@ -1525,7 +1525,7 @@ function renderSheet(){
   railSoon();dockSoon();
   $$('[data-act]').forEach(b=>b.setAttribute('aria-pressed',pr(b.dataset.act===sheet)));
   sheetEl.hidden=!sheet;if(!sheet||!work){sheetEl.innerHTML='';return;}
-  ({tool:toolSheet,layers:layerSheet,photos:photoSheet,material:materialSheet,export:exportSheet})[sheet]();
+  ({tool:toolSheet,layers:layerSheet,photos:photoSheet,material:materialSheet,export:exportSheet,script:scriptSheet})[sheet]();
   const c=$('#shClose',sheetEl);if(c)c.onclick=()=>{sheet=null;renderSheet();};
 }
 function toolSheet(){
@@ -1758,11 +1758,34 @@ function materialSheet(){
   sheetEl.innerHTML=head('素材（仮）',`${n}ページ目に新しいレイヤーで追加`)+`<div class="sub">コマ割り</div><div class="row">${KOMA.map(([k,name,rows])=>`<button class="chip kchip" data-koma="${k}">${kp(rows)}${name}</button>`).join('')}</div>
   <div class="sub">縦読み向け（コマの間を広く・仮）</div><div class="row">${WKOMA.map(([k,name,rs])=>`<button class="chip kchip" data-wkoma="${k}">${kpR(rs.map(([x,y,w,h])=>({x,y,w,h})))}${name}</button>`).join('')}</div>
   <div class="row"><button class="chip go" id="kAdd1">${ic('plus')}コマを1つ追加</button></div>
+  <div class="sub">セリフ</div><div class="row"><button class="chip" id="toScript">${ic('text')}台本からまとめて吹き出しを作る（仮）</button></div>
   <div class="sub">効果線</div><div class="row"><button class="chip" data-fx="focus1">集中線（弱）</button><button class="chip" data-fx="focus2">集中線（強）</button><button class="chip" data-fx="speed">スピード線</button></div>
   <p class="note">コマ枠は絵や写真より上・セリフより下に入り、コマの外を用紙の色で隠します（はみ出し防止）。「移動」の道具でコマの線をつかむと、動かす・大きさを変える・分ける・消すができます。<br>追加した線は普通の絵レイヤーなので、塗りつぶしの境目にも使えます。</p>`;
   wireChips('koma',k=>genKoma(KOMA.find(x=>x[0]===k)[2]));
   wireChips('wkoma',k=>{const p=cur.page;if(!p)return;addKomaLayer(p,WKOMA.find(x=>x[0]===k)[2].map(([x,y,w,h])=>({id:uid(),type:'panel',x,y,w,h})),'縦読み向けのコマ枠を追加しました。線をつかむと動かせます');});$('#kAdd1',sheetEl).onclick=addPanel;
   wireChips('fx',v=>v==='speed'?genSpeed():genFocus(v==='focus2'));
+  $('#toScript',sheetEl).onclick=()=>{sheet='script';renderSheet();};
+}
+/* ===== 台本からまとめて：1行＝吹き出し1つ。「/」で吹き出しの中を改行。今のページに右上から順に、左右交互に置く ===== */
+let scriptDraft='',scriptVert=true;
+function scriptSheet(){
+  const n=work.pages.indexOf(cur.page)+1;
+  sheetEl.innerHTML=head('台本からまとめて（仮）',`${n}ページ目に入れます`)+`<textarea id="scIn" rows="5" aria-label="台本" placeholder="1行に1つずつセリフを書きます&#10;例）おはよう！&#10;今日は/早いね"></textarea>
+  <div class="row"><button class="chip" id="scVert" aria-pressed="${pr(scriptVert)}">縦書き</button><button class="chip go" id="scGo">吹き出しにする</button><span class="note" id="scCount"></span></div>
+  <p class="note">1行が吹き出し1つになります。「/」（スラッシュ）のところで吹き出しの中を改行します。今のページの右上から順に、右・左と交互に置くので、あとから「移動」で好きな場所へ動かしてください。縦読みでは1ページに6つくらいまでが読みやすい目安です。</p>`;
+  const ta=$('#scIn',sheetEl),cnt=$('#scCount',sheetEl);ta.value=scriptDraft;
+  const lines=()=>ta.value.split('\n').map(t=>t.trim()).filter(Boolean);
+  const upd=()=>{scriptDraft=ta.value;const k=lines().length;cnt.textContent=k?`吹き出し ${k}個`:'';};upd();ta.oninput=upd;
+  $('#scVert',sheetEl).onclick=()=>{scriptVert=!scriptVert;$('#scVert',sheetEl).setAttribute('aria-pressed',pr(scriptVert));};
+  $('#scGo',sheetEl).onclick=()=>{const L=lines();if(!L.length){toast('セリフを書いてください');return;}
+    const p=cur.page;pushStruct(p);const t=topTalk(p,true);let prevTop=10,right=true,over=0;const made=[],bottom={r:30,l:30};
+    for(const line of L){const o=mkLayer('text',{name:line.slice(0,12),x:0,y:0,text:line.split(/[\/／]/).map(x=>x.trim()).join('\n'),font:0,size:34,color:'#16161a',outline:false,vertical:scriptVert,bubble:'ellipse',tail:'none'});
+      const b=objBounds(o),side=right?'r':'l';let y=scriptVert?Math.max(bottom[side]+20,prevTop+40):Math.max(bottom.r,bottom.l)+16;
+      if(y+b.h>PH-30){y=Math.max(30,PH-30-b.h-over*24);over++;}
+      o.x=Math.round(right?PW-50-b.w:50);o.y=Math.round(y);bottom[side]=y+b.h;prevTop=y;right=!right;t.items.push(o);made.push(o);}
+    if(over)setTimeout(()=>toast(`入りきらない${over}個はページの下に重ねて置きました。動かすか、次のページへ移してください`,4000),3100);
+    cur.layer=t;cur.item=made[0];objSel=true;setTool('move');scriptDraft='';syncLayers(p);paintLayer(t);sheet='tool';updSel();renderSheet();markDirty();
+    toast(`吹き出しを${made.length}個入れました（ひとつ戻すでまとめて戻せます）`,3000);};
 }
 function photoSheet(){
   const list=visiblePhotos(),al=allAlbums();
