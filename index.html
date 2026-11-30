@@ -231,6 +231,17 @@ body.rail-open #desk{padding-right:calc(max(16px,env(safe-area-inset-right,0px))
 #botTab{bottom:12px;left:max(10px,env(safe-area-inset-left,0px))}
 #dockTab{bottom:12px;left:calc(max(10px,env(safe-area-inset-left,0px)) + 110px)}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+/* 動かせるコマ枠：コマの線の上だけがつかめる（中は下の写真や絵をさわれる） */
+.lkoma{width:800px;height:1130px}
+.lkoma .kc{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.lkoma .kh{position:absolute;pointer-events:none}
+.lkoma .ke{position:absolute;pointer-events:none;--t:calc(24px / var(--s))}
+.lkoma .ke.t,.lkoma .ke.b{left:0;right:0;height:var(--t)}.lkoma .ke.t{top:calc(var(--t) / -2)}.lkoma .ke.b{bottom:calc(var(--t) / -2)}
+.lkoma .ke.l,.lkoma .ke.r{top:0;bottom:0;width:var(--t)}.lkoma .ke.l{left:calc(var(--t) / -2)}.lkoma .ke.r{right:calc(var(--t) / -2)}
+body.t-move .lkoma .ke{pointer-events:auto;touch-action:none;cursor:move}
+body.t-move .ly.locked .ke{pointer-events:none}
+#selbox.kbox .ch{display:block}
+#selbox.kbox .handle{display:none}
 </style>
 </head><body>
 
@@ -535,10 +546,24 @@ function drawImageLayer(g,l){
 function drawLayerTo(g,l){
   if(l.type==='raster'){g.drawImage(l.canvas,0,0,PW,PH);return;}
   if(l.type==='talk'){(l.items||[]).forEach(o=>drawLayerTo(g,o));return;}
+  if(l.type==='koma'){g.drawImage(komaCanvas(l),0,0,PW,PH);return;}
   g.save();const r=l.rot||0;
   if(r){const b=objBounds(l),cx=b.x+b.w/2,cy=b.y+b.h/2;g.translate(cx,cy);g.rotate(r*Math.PI/180);g.translate(-cx,-cy);}
   if(l.type==='image')drawImageLayer(g,l);else drawText(g,l,l.x,l.y);
   g.restore();
+}
+/* 動かせるコマ枠（部品 コマ絵）：コマの外を用紙の色で隠し、コマの線を引いた1枚の絵を作る */
+function komaBg(l){if(l._p&&l._p.layers.includes(l))return l._p.bg||'#ffffff';for(const p of work?work.pages:[])if(p.layers.includes(l)){l._p=p;return p.bg||'#ffffff';}return '#ffffff';}
+function komaCanvas(l){
+  const bg=komaBg(l),lw=l.lw||5,mask=l.mask!==false,ps=l.panels||[];
+  const key=bg+'|'+lw+'|'+mask+'|'+ps.map(r=>[r.x,r.y,r.w,r.h].map(v=>Math.round(v*10)/10).join(',')).join(';');
+  if(l._kc&&l._kk===key)return l._kc;
+  const c=l._kc||newCanvas(PW*2,PH*2),g=c.getContext('2d');
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(2,0,0,2,0,0);
+  if(mask){g.fillStyle=bg;g.fillRect(0,0,PW,PH);ps.forEach(r=>g.clearRect(r.x,r.y,r.w,r.h));}
+  g.strokeStyle='#16161a';g.lineWidth=lw;g.lineJoin='miter';
+  ps.forEach(r=>{if(r.w>lw&&r.h>lw)g.strokeRect(r.x+lw/2,r.y+lw/2,r.w-lw,r.h-lw);});
+  l._kc=c;l._kk=key;return c;
 }
 function renderPage(p,k,bg=true){
   const c=newCanvas(PW*k,PH*k),g=c.getContext('2d');
@@ -556,6 +581,7 @@ function SER(l){
   if(l.type==='raster')o.key=l.key||null;
   if(l.type==='image')Object.assign(o,{key:l.key,nw:l.nw||0,nh:l.nh||0,x:l.x,y:l.y,w:l.w,h:l.h,frame:!!l.frame,flip:!!l.flip,rot:l.rot||0,cr:l.cr?{...l.cr}:null});
   if(l.type==='talk')o.items=(l.items||[]).map(SERtext);
+  if(l.type==='koma')Object.assign(o,{lw:l.lw||5,mask:l.mask!==false,panels:(l.panels||[]).map(SERpanel)});
   if(l.type==='text')Object.assign(o,{x:l.x,y:l.y,text:l.text||'',font:l.font||0,size:l.size,color:l.color,outline:!!l.outline,vertical:!!l.vertical,bubble:l.bubble||'none',tail:l.tail||'none',rot:l.rot||0,bw:l.bw||0,bh:l.bh||0,fs:!!l.fs});
   return o;
 }
@@ -572,12 +598,14 @@ function newPage(sample){
 }
 function findLayerByCanvas(c){for(const p of work?work.pages:[])for(const l of p.layers)if(l.canvas===c)return l;return null;}
 /* セリフレイヤー：1枚のレイヤーに吹き出しをいくつも入れる。itemsの各要素は文字オブジェクト（type:'text'） */
-function selObj(){const l=cur.layer;if(l&&l.type==='talk'){return l.items.includes(cur.item)?cur.item:null;}return l;}
+function selObj(){const l=cur.layer;if(l&&l.type==='talk'){return l.items.includes(cur.item)?cur.item:null;}if(l&&l.type==='koma'){return l.panels.includes(cur.item)?cur.item:null;}return l;}
+/* コマ枠レイヤー（type:'koma'）：panels の各要素が1つのコマ（type:'panel'、x・y・w・h） */
+function SERpanel(r){return{id:r.id,type:'panel',x:r.x,y:r.y,w:r.w,h:r.h};}
 function talkOf(o){if(!o||o.type!=='text')return null;for(const p of work?work.pages:[])for(const l of p.layers)if(l.type==='talk'&&l.items.includes(o))return{p,l};return null;}
 function topTalk(p,create){let t=null;for(const l of p.layers)if(l.type==='talk')t=l;if(!t&&create){t=mkLayer('talk',{name:'セリフ',items:[]});p.layers.push(t);}return t;}
 function SERtext(o){return{id:o.id,type:'text',name:o.name||'',x:o.x,y:o.y,text:o.text||'',font:o.font||0,size:o.size,color:o.color,outline:!!o.outline,vertical:!!o.vertical,bubble:o.bubble||'none',tail:o.tail||'none',rot:o.rot||0,bw:o.bw||0,bh:o.bh||0,fs:!!o.fs};}
-function objBounds(l){if(l.type==='image')return{x:l.x,y:l.y,w:l.w,h:l.h};const L=textLayout(l);return{x:l.x,y:l.y,w:L.bw,h:L.bh};}
-function typeLabel(l){return l.type==='raster'?'絵':l.type==='image'?'写真':l.type==='talk'?'セリフ':'文字';}
+function objBounds(l){if(l.type==='image'||l.type==='panel')return{x:l.x,y:l.y,w:l.w,h:l.h};const L=textLayout(l);return{x:l.x,y:l.y,w:L.bw,h:L.bh};}
+function typeLabel(l){return l.type==='raster'?'絵':l.type==='image'?'写真':l.type==='talk'?'セリフ':l.type==='koma'?'コマ':'文字';}
 
 /* ================= 元に戻す ================= */
 function pushH(e){hist.push(e);if(hist.length>HMAX)hist.shift();redoS.length=0;updUndo();}
@@ -592,8 +620,8 @@ function applyEntry(e){
   if(e.k==='m'){return{k:'m',list:e.list.map(applyEntry).reverse()};}
   if(e.k==='s'){const p=e.page,inv={k:'s',page:p,snap:snapStruct(p),bg:p.bg},prevId=cur.layer&&cur.layer.id;if(e.bg)p.bg=e.bg;
     const prevItem=cur.item&&cur.item.id;
-    p.layers=e.snap.map(s=>{const{_canvas,...o}=s;const l={...o};if(l.type==='raster'){l.canvas=_canvas||newRaster();l.ver=1;l.savedVer=0;}if(l.type==='talk')l.items=(o.items||[]).map(x=>({...x}));return l;});
-    if(cur.page===p){cur.layer=p.layers.find(l=>l.id===prevId)||p.layers[p.layers.length-1]||null;cur.item=cur.layer&&cur.layer.type==='talk'?cur.layer.items.find(x=>x.id===prevItem)||null:null;}
+    p.layers=e.snap.map(s=>{const{_canvas,...o}=s;const l={...o};if(l.type==='raster'){l.canvas=_canvas||newRaster();l.ver=1;l.savedVer=0;}if(l.type==='talk')l.items=(o.items||[]).map(x=>({...x}));if(l.type==='koma')l.panels=(o.panels||[]).map(x=>({...x}));return l;});
+    if(cur.page===p){cur.layer=p.layers.find(l=>l.id===prevId)||p.layers[p.layers.length-1]||null;const its=cur.layer&&(cur.layer.type==='talk'?cur.layer.items:cur.layer.type==='koma'?cur.layer.panels:null);cur.item=its?its.find(x=>x.id===prevItem)||null:null;}
     syncLayers(p);return inv;}
   const inv={k:'w',pages:work.pages.slice()};work.pages=e.pages;
   if(!work.pages.includes(cur.page)){cur.page=null;setCurPage(work.pages[0]);}buildPages();return inv;
@@ -789,6 +817,7 @@ function makeNode(l,p){
   let n;
   if(l.type==='image'){n=document.createElement('div');n.className='ly limg';n.innerHTML='<div class="lin"><img class="gimg" alt="" draggable="false"><img class="mimg" alt="" draggable="false"></div>';Store.getUrl(l.key).then(u=>{if(u)$$('img',n).forEach(im=>im.src=u);});getImg(l.key);}
   else if(l.type==='talk'){n=document.createElement('div');n.className='ly ltalk';l._p=p;l._node=n;return;}
+  else if(l.type==='koma'){n=document.createElement('div');n.className='ly lkoma';const c=newCanvas(PW*DR,PH*DR);c.className='kc';n.appendChild(c);l._p=p;l._node=n;return;}
   else{n=document.createElement('canvas');n.className='ly ltxt';}
   n.addEventListener('pointerdown',e=>objDown(e,p,l));
   l._node=n;
@@ -804,6 +833,13 @@ function paintLayer(l){
     l.items.forEach(o=>{let c=have.get(o.id);if(!c){c=document.createElement('canvas');c.className='ltxt';c._id=o.id;c.addEventListener('pointerdown',e=>{const it=l.items.find(x=>x.id===c._id);if(it)objDown(e,l._p||cur.page,l,it);});}
       have.delete(o.id);n.appendChild(c);c.style.transform=o.rot?`rotate(${o.rot}deg)`:'';paintTextNode(c,o);});
     have.forEach(c=>c.remove());}
+  if(l.type==='koma'){const c=$('.kc',n),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.drawImage(komaCanvas(l),0,0,c.width,c.height);
+    /* コマごとに、線の上につかむ所（上下左右の帯）を置く */
+    const have=new Map([...n.querySelectorAll('.kh')].map(h=>[h._id,h]));
+    l.panels.forEach(r=>{let h=have.get(r.id);if(!h){h=document.createElement('div');h.className='kh';h._id=r.id;h.innerHTML='<i class="ke t"></i><i class="ke b"></i><i class="ke l"></i><i class="ke r"></i>';
+        h.addEventListener('pointerdown',e=>{if(!e.target.classList.contains('ke'))return;const it=l.panels.find(x=>x.id===h._id);if(it)objDown(e,l._p||cur.page,l,it);});}
+      have.delete(r.id);n.appendChild(h);Object.assign(h.style,{left:r.x+'px',top:r.y+'px',width:r.w+'px',height:r.h+'px'});});
+    have.forEach(h=>h.remove());}
 }
 function paintTextNode(n,l){const L=textLayout(l),w2=L.bw+2*L.m,h2=L.bh+2*L.m;n.width=Math.ceil(w2*DR);n.height=Math.ceil(h2*DR);
   Object.assign(n.style,{position:'absolute',width:w2+'px',height:h2+'px',left:(l.x-L.m)+'px',top:(l.y-L.m)+'px'});
@@ -905,7 +941,9 @@ function toLocal(e,p){const r=p._box.getBoundingClientRect(),a=-vrot*Math.PI/180
 function ensureRaster(p){
   setCurPage(p);let l=cur.layer;
   if(l&&l.type==='raster'){if(!l.visible){toast('非表示のレイヤーには描けません');return null;}if(l.locked){toast('ロック中のレイヤーには描けません');return null;}return l;}
-  pushStruct(p);const nl=rasterLayer(p);const i=l?p.layers.indexOf(l)+1:p.layers.length;p.layers.splice(i,0,nl);cur.layer=nl;objSel=false;
+  /* コマ枠を選んでいるときは、その下の絵レイヤーに描く（コマの外にはみ出さないように） */
+  if(l&&l.type==='koma'){const k=p.layers.indexOf(l);for(let j=k-1;j>=0;j--){const b=p.layers[j];if(b.type==='raster'&&b.visible&&!b.locked){cur.layer=b;objSel=false;updSel();toast(`コマ枠の下の「${b.name}」に描きます`);if(sheet==='layers')renderSheet();return b;}}}
+  pushStruct(p);const nl=rasterLayer(p);const i=l?(l.type==='koma'?p.layers.indexOf(l):p.layers.indexOf(l)+1):p.layers.length;p.layers.splice(i,0,nl);cur.layer=nl;objSel=false;
   syncLayers(p);updSel();toast(`「${nl.name}」レイヤーを作って描きます`);if(sheet==='layers')renderSheet();return nl;
 }
 const tonePats=new Map();
@@ -1040,10 +1078,10 @@ function setColor(c){brush.color=c;if(!PALETTE.includes(c)){recent=[c,...recent.
 /* ================= 写真・文字オブジェクト ================= */
 function updSel(){
   railSoon();
-  const ly=cur.layer,l=selObj(),show=work&&tool==='move'&&objSel&&l&&(l.type==='image'||l.type==='text')&&cur.page&&cur.page.layers.includes(ly)&&ly.visible;
+  const ly=cur.layer,l=selObj(),show=work&&tool==='move'&&objSel&&l&&(l.type==='image'||l.type==='text'||l.type==='panel')&&cur.page&&cur.page.layers.includes(ly)&&ly.visible;
   if(cropL&&(!show||cropL!==l))endCrop(false);
   if(!show){selbox.remove();return;}
-  selbox.classList.toggle('crop',cropL===l);selbox.classList.toggle('box',l.type==='text');
+  selbox.classList.toggle('crop',cropL===l);selbox.classList.toggle('box',l.type==='text');selbox.classList.toggle('kbox',l.type==='panel');
   const b=objBounds(l);cur.page._in.appendChild(selbox);Object.assign(selbox.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px',transform:l.rot?`rotate(${l.rot}deg)`:''});selbox.classList.toggle('locked',!!ly.locked);
 }
 function objDown(e,p,l,item){
@@ -1066,6 +1104,7 @@ function objMove(e){
   const l=D.l,pt=toLocal(e,D.p);let dx=pt.x-D.sx,dy=pt.y-D.sy;if(!D.moved&&Math.hypot(dx,dy)<2)return;D.moved=true;
   if(D.mode!=='move'&&l.rot){const a=-l.rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a);[dx,dy]=[dx*c-dy*s,dx*s+dy*c];}
   if(D.mode==='move'){l.x=D.ox+dx;l.y=D.oy+dy;
+    if(l.type==='panel'&&komaSnap){const G2=snapGuides(D.ly,l),sx=snapPick([[l.x,G2.L],[l.x+l.w,G2.R]]),sy=snapPick([[l.y,G2.T],[l.y+l.h,G2.B]]);l.x+=sx;l.y+=sy;}
     if(l.type==='text'){const tp=pageAt(e.clientX,e.clientY);const t=tp&&tp!==D.p?tp:null;if(t!==D.tp){if(D.tp)D.tp._sec.classList.remove('droptgt');if(t)t._sec.classList.add('droptgt');D.tp=t;}}}
   else if(D.mode==='scale'){
     const f=Math.max(40/Math.min(D.ow,D.oh),(D.ow+dx)/D.ow);
@@ -1082,6 +1121,11 @@ function objMove(e){
     if(h.includes('n'))T=Math.min(T0+dy,B0-MIN);if(h.includes('s'))B=Math.max(B0+dy,T0+MIN);
     if(l.type==='image'){const I=D.oip;L=Math.max(L,I.x);T=Math.max(T,I.y);R=Math.min(R,I.x+I.w);B=Math.min(B,I.y+I.h);
       l.x=L;l.y=T;l.w=R-L;l.h=B-T;setImgPage(l,I);}
+    else if(l.type==='panel'){
+      if(komaSnap){const G2=snapGuides(D.ly,l);
+        if(h.includes('w'))L+=Math.min(snapPick([[L,G2.L]]),R-MIN-L);if(h.includes('e'))R+=Math.max(snapPick([[R,G2.R]]),L+MIN-R);
+        if(h.includes('n'))T+=Math.min(snapPick([[T,G2.T]]),B-MIN-T);if(h.includes('s'))B+=Math.max(snapPick([[B,G2.B]]),T+MIN-B);}
+      l.x=L;l.y=T;l.w=R-L;l.h=B-T;}
     else{l.x=L;l.y=T;l.bw=R-L;l.bh=B-T;}
   }
   paintLayer(D.ly);updSel();
@@ -1139,10 +1183,12 @@ async function placePhoto(ph,p,cx,cy){
 function startCrop(){const l=cur.layer;if(!l||l.type!=='image'||l.locked)return;cropL=l;if(sheet!=='tool')sheet='tool';paintLayer(l);updSel();renderSheet();}
 function endCrop(rerender=true){const l=cropL;cropL=null;if(l)paintLayer(l);selbox.classList.remove('crop');if(rerender){updSel();renderSheet();}}
 function objEdit(fn,rerender=true){const l=selObj();if(!l)return;pushStruct(cur.page);fn(l);paintLayer(cur.layer);updSel();markDirty();if(rerender)renderSheet();}
-function dupObj(){const ly=cur.layer;if(ly&&ly.type==='talk'){const o=selObj();if(!o)return;pushStruct(cur.page);const c={...SERtext(o),id:uid(),x:o.x+30,y:o.y+30};ly.items.push(c);cur.item=c;syncLayers(cur.page);updSel();markDirty();renderSheet();return;}dupLayer();}
-function delObj(){const ly=cur.layer;if(ly&&ly.type==='talk'){const o=selObj();if(!o)return;pushStruct(cur.page);ly.items.splice(ly.items.indexOf(o),1);cur.item=null;objSel=false;syncLayers(cur.page);updSel();markDirty();renderSheet();toast('削除しました（ひとつ戻すで戻せます）');return;}delLayer();}
+function dupObj(){const ly=cur.layer;if(ly&&ly.type==='koma'){const o=selObj();if(!o)return;pushStruct(cur.page);const c={...SERpanel(o),id:uid(),x:o.x+30,y:o.y+30};ly.panels.push(c);cur.item=c;paintLayer(ly);updSel();markDirty();renderSheet();return;}
+  if(ly&&ly.type==='talk'){const o=selObj();if(!o)return;pushStruct(cur.page);const c={...SERtext(o),id:uid(),x:o.x+30,y:o.y+30};ly.items.push(c);cur.item=c;syncLayers(cur.page);updSel();markDirty();renderSheet();return;}dupLayer();}
+function delObj(){const ly=cur.layer;if(ly&&ly.type==='koma'){const o=selObj();if(!o)return;pushStruct(cur.page);ly.panels.splice(ly.panels.indexOf(o),1);cur.item=null;objSel=false;paintLayer(ly);updSel();markDirty();renderSheet();toast('コマを削除しました（ひとつ戻すで戻せます）');return;}
+  if(ly&&ly.type==='talk'){const o=selObj();if(!o)return;pushStruct(cur.page);ly.items.splice(ly.items.indexOf(o),1);cur.item=null;objSel=false;syncLayers(cur.page);updSel();markDirty();renderSheet();toast('削除しました（ひとつ戻すで戻せます）');return;}delLayer();}
 function dupLayer(){const p=cur.page,l=cur.layer;if(!l)return;pushStruct(p);const o={...SER(l),id:uid(),name:l.name+' のコピー'};
-  if(l.type==='raster'){o.canvas=copyCanvas(l.canvas);o.key=null;o.ver=1;o.savedVer=0;}else{o.x+=30;o.y+=30;}
+  if(l.type==='raster'){o.canvas=copyCanvas(l.canvas);o.key=null;o.ver=1;o.savedVer=0;}else if(l.type==='koma'){o.panels.forEach(r=>r.id=uid());}else if(l.type!=='talk'){o.x+=30;o.y+=30;}
   insertAbove(p,o);syncLayers(p);updSel();markDirty();renderSheet();}
 function delLayer(){const p=cur.page,l=cur.layer;if(!l)return;pushStruct(p);const i=p.layers.indexOf(l);p.layers.splice(i,1);
   cur.layer=p.layers[Math.min(i,p.layers.length-1)]||null;objSel=false;syncLayers(p);updSel();markDirty();renderSheet();toast('削除しました（ひとつ戻すで戻せます）');}
@@ -1157,10 +1203,53 @@ function addGenLayer(name,draw,where,msg){const p=cur.page;const l=rasterLayer(p
     let k=i-1;while(k>=0&&p.layers[k].type!=='raster')k--;cur.layer=k>=0?p.layers[k]:l;}
   else insertAbove(p,l);
   objSel=false;syncLayers(p);updSel();markDirty();toast(msg||`「${name}」レイヤーを追加しました`);}
-function genKoma(rows){const bg=(cur.page&&cur.page.bg)||'#ffffff',rs=komaRects(rows);addGenLayer('コマ枠',g=>{
-  /* コマの外側を用紙の色で塗って、下のレイヤーのはみ出しを隠す */
-  g.fillStyle=bg;g.fillRect(0,0,PW,PH);rs.forEach(r=>g.clearRect(r.x,r.y,r.w,r.h));
-  g.strokeStyle='#16161a';g.lineWidth=5;rs.forEach(r=>g.strokeRect(r.x+2.5,r.y+2.5,r.w-5,r.h-5));},'koma','コマ枠を追加しました（はみ出した絵や写真は隠れます）');}
+/* ---- 動かせるコマ枠 ---- */
+const KM=44,KGV=26,KGH=14; /* 外の余白・上下のすき間・左右のすき間 */
+let komaSnap=true;
+/* 部品 ぴったり合わせ：ページの端・余白、ほかのコマの端・すき間に吸いつく */
+function snapGuides(ly,me){const L=[0,KM],R=[PW,PW-KM],T=[0,KM],B=[PH,PH-KM];
+  (ly.panels||[]).forEach(o=>{if(o===me)return;L.push(o.x,o.x+o.w+KGH);R.push(o.x+o.w,o.x-KGH);T.push(o.y,o.y+o.h+KGV);B.push(o.y+o.h,o.y-KGV);});return{L,R,T,B};}
+function snapPick(pairs){const TH=Math.min(24,10/Math.max(scale,.05));let best=0,bd=TH+1;
+  pairs.forEach(([v,list])=>list.forEach(g=>{const d=Math.abs(g-v);if(d<bd){bd=d;best=g-v;}}));return bd<=TH?best:0;}
+function topKoma(p){let t=null;for(const l of p.layers)if(l.type==='koma')t=l;return t;}
+/* 部品 コマ枠を置く：セリフより下・それ以外より上に入れ、描く先はその下の絵レイヤーのまま */
+function addKomaLayer(p,panels,msg){const l=mkLayer('koma',{name:'コマ枠',lw:5,mask:true,panels});
+  pushStruct(p);let i=p.layers.findIndex(x=>x.type==='talk'||x.type==='text');if(i<0)i=p.layers.length;p.layers.splice(i,0,l);
+  let k=i-1;while(k>=0&&p.layers[k].type!=='raster')k--;cur.layer=k>=0?p.layers[k]:l;
+  objSel=false;syncLayers(p);updSel();markDirty();toast(msg);return l;}
+function genKoma(rows){const p=cur.page;if(!p)return;
+  addKomaLayer(p,komaRects(rows).map(r=>({id:uid(),type:'panel',x:r.x,y:r.y,w:r.w,h:r.h})),'コマ枠を追加しました。線をつかむと動かせます');}
+/* 部品 コマ追加：今のページのコマ枠に1つ足す（なければコマ枠ごと作る） */
+function addPanel(){const p=cur.page;if(!p)return;const c=viewCenterOf(p),w=320,h=260;
+  const r={id:uid(),type:'panel',x:Math.round(clamp(c.x-w/2,0,PW-w)),y:Math.round(clamp(c.y-h/2,0,PH-h)),w,h};
+  let ly=topKoma(p);
+  if(!ly){addKomaLayer(p,[r],'コマを追加しました');ly=topKoma(p);}
+  else{if(ly.locked){toast('コマ枠レイヤーがロック中です');return;}pushStruct(p);ly.panels.push(r);paintLayer(ly);markDirty();toast('コマを追加しました');}
+  cur.layer=ly;cur.item=r;objSel=true;setTool('move');sheet='tool';renderSheet();}
+/* 部品 コマ分割：選んだコマを左右または上下に2つに分ける（すき間つき） */
+function splitPanel(dir){objEdit(o=>{const ly=cur.layer;let n;
+  if(dir==='h'){const w=(o.w-KGH)/2;if(w<40){toast('小さすぎて分けられません');return;}n={id:uid(),type:'panel',x:o.x,y:o.y,w,h:o.h};o.x+=w+KGH;o.w=w;}
+  else{const h=(o.h-KGV)/2;if(h<40){toast('小さすぎて分けられません');return;}n={id:uid(),type:'panel',x:o.x,y:o.y+h+KGV,w:o.w,h};o.h=h;}
+  ly.panels.push(n);});}
+function komaLayerEdit(fn){const ly=cur.layer;if(!ly||ly.type!=='koma')return;pushStruct(cur.page);fn(ly);paintLayer(ly);updSel();markDirty();renderSheet();}
+function panelSheet(o){const ly=cur.layer;
+  sheetEl.innerHTML=head('コマ',ly.locked?'ロック中':'')+`<p class="note">コマの線をつかんで移動、四隅・四辺の白いつまみで大きさを変えます。コマの中は、下の写真や絵をそのままさわれます。</p>
+  <div class="row"><span class="lbl">分ける</span><button class="chip" id="kSplitH">左右に2つ</button><button class="chip" id="kSplitV">上下に2つ</button></div>
+  <div class="row"><span class="lbl">広げる</span><button class="chip" id="kWide">横幅いっぱい（余白あり）</button><button class="chip" id="kBleed">左右を裁ち切り</button></div>
+  <div class="row"><span class="lbl">合わせ</span><button class="chip" id="kSnap" aria-pressed="${pr(komaSnap)}">端やすき間にぴったり</button></div>
+  <div class="sub">このページのコマ枠ぜんぶ</div>
+  ${slider('kLw','線の太さ',1,14,1,ly.lw||5,v=>v+'px')}
+  <div class="row"><button class="chip" id="kMask" aria-pressed="${pr(ly.mask!==false)}">コマの外を用紙の色で隠す</button></div>
+  <div class="row"><button class="chip" id="kAdd">${ic('plus')}コマを追加</button><button class="chip" id="oDup">${ic('copy')}複製</button><button class="chip danger" id="oDel">${ic('trash')}削除</button></div>`;
+  $('#kSplitH',sheetEl).onclick=()=>splitPanel('h');$('#kSplitV',sheetEl).onclick=()=>splitPanel('v');
+  $('#kWide',sheetEl).onclick=()=>objEdit(x=>{x.x=KM;x.w=PW-2*KM;});
+  $('#kBleed',sheetEl).onclick=()=>objEdit(x=>{x.x=-10;x.w=PW+20;});
+  $('#kSnap',sheetEl).onclick=()=>{komaSnap=!komaSnap;renderSheet();};
+  wireSlider('kLw',v=>v+'px',v=>{ly.lw=v;paintLayer(ly);markDirty();},()=>pushStruct(cur.page));
+  $('#kMask',sheetEl).onclick=()=>komaLayerEdit(x=>x.mask=x.mask===false);
+  $('#kAdd',sheetEl).onclick=addPanel;
+  $('#oDup',sheetEl).onclick=dupObj;twoTap($('#oDel',sheetEl),delObj,'もう一度で削除');
+}
 function genFocus(strong){addGenLayer('集中線',g=>{const cx=PW/2,cy=PH/2,R=Math.hypot(PW,PH)/2+30,n=strong?240:140,inner=strong?170:240;g.fillStyle='#16161a';
   for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r0=inner*(.75+Math.random()*.7),w=(strong?8:4.5)*(.35+Math.random()),ca=Math.cos(a),sa=Math.sin(a);
     g.beginPath();g.moveTo(cx+ca*r0,cy+sa*r0);g.lineTo(cx+ca*R-sa*w,cy+sa*R+ca*w);g.lineTo(cx+ca*R+sa*w,cy+sa*R-ca*w);g.closePath();g.fill();}});}
@@ -1266,9 +1355,9 @@ function toolSheet(){
   const pc=()=>{sheet='tool';renderSheet();};
   if(tool==='move'){
     const l=cur.layer;
-    {const o=selObj();if(objSel&&o&&o.type==='text')return textSheet(o);}
+    {const o=selObj();if(objSel&&o&&o.type==='text')return textSheet(o);if(objSel&&o&&o.type==='panel')return panelSheet(o);}
     if(objSel&&l&&l.type==='image')return imageSheet(l);
-    sheetEl.innerHTML=head('移動')+`<p class="note">写真や文字をタップすると選べます。ドラッグで移動、右下の丸で大きさを変えます。<br>2本指タップでひとつ戻す、3本指タップでやり直し。2本指でスクロール・拡大（最大1200%）、2本指をひねると画面を回転できます（右下の↻ボタンで元に戻す）。</p>`;return;
+    sheetEl.innerHTML=head('移動')+`<p class="note">写真や文字をタップすると選べます。ドラッグで移動、右下の丸で大きさを変えます。コマは線の上をタップすると選べます。<br>2本指タップでひとつ戻す、3本指タップでやり直し。2本指でスクロール・拡大（最大1200%）、2本指をひねると画面を回転できます（右下の↻ボタンで元に戻す）。</p>`;return;
   }
   if(tool==='eye'){sheetEl.innerHTML=head('スポイト')+`<p class="note">ページをタップすると、その場所の色をペンの色にします。</p>`;return;}
   if(tool==='lasso'){
@@ -1464,9 +1553,10 @@ function materialSheet(){
   const n=work.pages.indexOf(cur.page)+1;
   const kp=rows=>`<span class="kp">${komaRects(rows).map(r=>`<i style="left:${r.x/PW*100}%;top:${r.y/PH*100}%;width:${r.w/PW*100}%;height:${r.h/PH*100}%"></i>`).join('')}</span>`;
   sheetEl.innerHTML=head('素材（仮）',`${n}ページ目に新しいレイヤーで追加`)+`<div class="sub">コマ割り</div><div class="row">${KOMA.map(([k,name,rows])=>`<button class="chip kchip" data-koma="${k}">${kp(rows)}${name}</button>`).join('')}</div>
+  <div class="row"><button class="chip go" id="kAdd1">${ic('plus')}コマを1つ追加</button></div>
   <div class="sub">効果線</div><div class="row"><button class="chip" data-fx="focus1">集中線（弱）</button><button class="chip" data-fx="focus2">集中線（強）</button><button class="chip" data-fx="speed">スピード線</button></div>
-  <p class="note">コマ枠は絵や写真より上・セリフより下に入り、コマの外を用紙の色で隠します（はみ出し防止）。わざとはみ出させたい所は、コマ枠レイヤーを消しゴムで削ってください。<br>追加した線は普通の絵レイヤーなので、塗りつぶしの境目にも使えます。</p>`;
-  wireChips('koma',k=>genKoma(KOMA.find(x=>x[0]===k)[2]));
+  <p class="note">コマ枠は絵や写真より上・セリフより下に入り、コマの外を用紙の色で隠します（はみ出し防止）。「移動」の道具でコマの線をつかむと、動かす・大きさを変える・分ける・消すができます。<br>追加した線は普通の絵レイヤーなので、塗りつぶしの境目にも使えます。</p>`;
+  wireChips('koma',k=>genKoma(KOMA.find(x=>x[0]===k)[2]));$('#kAdd1',sheetEl).onclick=addPanel;
   wireChips('fx',v=>v==='speed'?genSpeed():genFocus(v==='focus2'));
 }
 function photoSheet(){
