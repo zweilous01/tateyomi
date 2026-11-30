@@ -845,7 +845,15 @@ function buildPage(p){
   p._sec=sec;p._box=$('.pgbox',sec);p._in=$('.pgin',sec);
   $$('[data-a]',sec).forEach(b=>{if(b.dataset.a==='del')twoTap(b,()=>delPage(p),'もう一度押すとページを削除します');else b.onclick=()=>pageOp(p,b.dataset.a);});
   const inn=p._in;
-  inn.addEventListener('pointerdown',e=>{if(G||(S&&e.pointerId!==S.pid))return;setCurPage(p);if(tool==='move'||e.button>0)return;startStroke(e,p);});
+  inn.addEventListener('pointerdown',e=>{
+    /* 指でスクロール中にペンが来たら、ペンを優先する */
+    if(S&&S.kind==='pan'&&e.pointerType==='pen'&&e.pointerId!==S.pid)S=null;
+    if(G||(S&&e.pointerId!==S.pid))return;setCurPage(p);if(tool==='move'||e.button>0)return;
+    /* 「ペンだけで描く」：指は描かずにスクロールだけ（塗りつぶし・スポイト・切り取り中の移動は指でもできる） */
+    if(UI.penOnly&&e.pointerType==='touch'&&tool!=='fill'&&tool!=='eye'&&!(tool==='lasso'&&FLOAT)){
+      S={kind:'pan',p,pid:e.pointerId,x:e.clientX,y:e.clientY};
+      if(!penHinted){penHinted=true;toast('「ペンだけで描く」中：指ではスクロールします',2200);}return;}
+    startStroke(e,p);if(S)S.ptype=e.pointerType;});
   inn.addEventListener('click',e=>{if(tool!=='move')return;if(e.target===inn||e.target.classList.contains('raster')){objSel=false;updSel();if(sheet==='tool')renderSheet();}});
 }
 function syncLayers(p){
@@ -949,8 +957,11 @@ $('#rotVal').onclick=()=>{setRot(0);toast('回転を戻しました',1200);};
 addEventListener('resize',applyZoom);
 desk.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY*.002),e.clientX,e.clientY);},{passive:false});
 const tdist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY), tmid=(a,b)=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}), tang=(a,b)=>Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX)*180/Math.PI;
+let penHinted=false;
 desk.addEventListener('touchstart',e=>{
-  const n=e.touches.length;if(n<2)return;if(S)cancelStroke();if(D)objUp(true);
+  /* Apple Pencilで描いている間は、手のひらが触れても描くのを止めない */
+  if(S&&S.ptype==='pen')return;
+  const n=[...e.touches].filter(t=>t.touchType!=='stylus').length;if(n<2)return;if(S)cancelStroke();if(D)objUp(true);
   if(!G)G={t:performance.now(),max:n,moved:false};G.max=Math.max(G.max,n);
   if(n===2&&cur.page){const[a,b]=e.touches;G.d0=tdist(a,b)||1;G.c0=tmid(a,b);G.z0=zoom;G.a0=tang(a,b);G.r0=vrot;G.rotOn=false;G.p=cur.page;G.u=toLocal({clientX:G.c0.x,clientY:G.c0.y},cur.page);}
 },{passive:true});
@@ -1037,7 +1048,7 @@ function strokeTo(ev){
   const k=1-brush.stab;S.sm={x:S.sm.x+(pt.x-S.sm.x)*k,y:S.sm.y+(pt.y-S.sm.y)*k};segTo(S.sm,widthFor(ev));
 }
 function endStroke(e){
-  const s=S;
+  const s=S;if(s.kind==='pan'){S=null;return;}
   if(s.kind==='lasso'||s.kind==='fdrag'){S=null;if(s.kind==='lasso')finishLasso(s);if(sheet==='tool')renderSheet();return;}
   if(s.kind==='tap'){S=null;if(tool==='eye')pickColor(s.p,s.pt);else doFill(s.p,s.pt);return;}
   if(s.kind==='pen')segTo(toLocal(e,s.p),s.lastW);
@@ -1045,12 +1056,13 @@ function endStroke(e){
   else{const lg=s.l.canvas.getContext('2d');lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.globalAlpha=brush.opacity;lg.drawImage(live,0,0);lg.globalAlpha=1;clearLive();}
   s.l.ver++;S=null;markDirty();railSoon();if(sheet==='layers')renderSheet();
 }
-function cancelStroke(){if(!S)return;const s=S;S=null;
+function cancelStroke(){if(!S)return;const s=S;S=null;if(s.kind==='pan')return;
   if(s.kind==='lasso'){clearLive();return;}
   if(s.kind==='fdrag'){if(FLOAT){Object.assign(FLOAT,s.orig);paintFloat();}return;}if(s.kind!=='tap'){const e=hist.pop();if(e)applyEntry(e);clearLive();if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';updUndo();}}
 addEventListener('pointermove',e=>{
   if(D&&e.pointerId===D.pid){objMove(e);return;}
   if(!S||e.pointerId!==S.pid||S.kind==='tap')return;
+  if(S.kind==='pan'){desk.scrollLeft-=e.clientX-S.x;desk.scrollTop-=e.clientY-S.y;S.x=e.clientX;S.y=e.clientY;return;}
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];(evs.length?evs:[e]).forEach(strokeTo);
 });
 addEventListener('pointerup',e=>{if(D&&e.pointerId===D.pid)objUp(false,e);if(S&&e.pointerId===S.pid)endStroke(e);});
@@ -1460,22 +1472,25 @@ function toolSheet(){
   if(tool==='lasso'){
     sheetEl.innerHTML=head('範囲選択','選んでいる絵レイヤーが対象')+(FLOAT
       ?`<p class="note">中をドラッグで移動、右下の丸で大きさを変えます。外側を囲むと確定して次を選びます。</p><div class="row"><button class="chip go" id="fOk">確定</button><button class="chip" id="fStamp">${ic('copy')}ここに複製</button><button class="chip" id="fFlip">左右反転</button><button class="chip danger" id="fDel">${ic('trash')}消す</button></div>`
-      :`<p class="note">指やペンでぐるっと囲むと、その部分を切り取って動かせます。写真や文字は「移動」で動かしてください。</p>`);
+      :`<p class="note">指やペンでぐるっと囲むと、その部分を切り取って動かせます。写真や文字は「移動」で動かしてください。</p>`+penOnlyRow());wirePenOnly();
     if(FLOAT){$('#fOk',sheetEl).onclick=()=>{commitFloat();renderSheet();};$('#fStamp',sheetEl).onclick=()=>{stampFloat();FLOAT.x+=20;FLOAT.y+=20;paintFloat();toast('その場所に複製しました');};
       $('#fFlip',sheetEl).onclick=flipFloat;$('#fDel',sheetEl).onclick=()=>{discardFloat();renderSheet();toast('消しました（ひとつ戻すで戻せます）');};}
     return;
   }
-  if(tool==='eraser'){sheetEl.innerHTML=head('消しゴム','選んでいる絵レイヤーを消します')+slider('eSize','太さ',4,160,1,eraser.size,v=>v+'px');wireSlider('eSize',v=>v+'px',v=>eraser.size=v);return;}
+  if(tool==='eraser'){sheetEl.innerHTML=head('消しゴム','選んでいる絵レイヤーを消します')+slider('eSize','太さ',4,160,1,eraser.size,v=>v+'px')+penOnlyRow();wireSlider('eSize',v=>v+'px',v=>eraser.size=v);wirePenOnly();return;}
   const kind=`<div class="row"><span class="lbl">種類</span>${chips('kind',[['pen','ペン'],['tone','トーン']],brush.kind)}</div>${brush.kind==='tone'?toneChips():''}`;
   let h='';
   if(tool==='pen')h=head('ペン')+kind+slider('bSize','太さ',1,80,1,brush.size,v=>v+'px')+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+slider('bStab','手ぶれ補正',0,90,5,Math.round(brush.stab*100),v=>v)+colorsHTML(brush.color);
   if(tool==='line')h=head('図形')+`<div class="row"><span class="lbl">形</span>${chips('shape',SHAPES,shape)}</div>`+kind+slider('bSize','太さ',1,80,1,brush.size,v=>v+'px')+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+colorsHTML(brush.color);
   if(tool==='fill')h=head('塗りつぶし','線で囲まれた所を塗ります')+`<div class="row"><span class="lbl">塗り方</span>${chips('fk',[['color','色'],['tone','トーン']],fillKind)}</div>${fillKind==='tone'?toneChips():''}`+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+colorsHTML(brush.color);
-  sheetEl.innerHTML=h;
+  if(tool==='pen'||tool==='line')h+=penOnlyRow();
+  sheetEl.innerHTML=h;wirePenOnly();
   wireChips('kind',v=>{brush.kind=v;pc();});wireChips('tone',v=>{brush.tone=+v;pc();});wireChips('shape',v=>{shape=v;pc();});wireChips('fk',v=>{fillKind=v;pc();});
   wireSlider('bSize',v=>v+'px',v=>brush.size=v);wireSlider('bOp',v=>v+'%',v=>brush.opacity=v/100);wireSlider('bStab',v=>v,v=>brush.stab=v/100);
   wireColors(c=>{setColor(c);pc();});
 }
+function penOnlyRow(){return `<div class="row"><button class="chip" id="penOnly" aria-pressed="${pr(!!UI.penOnly)}">ペンだけで描く（指はスクロール）</button></div>`;}
+function wirePenOnly(){const b=$('#penOnly',sheetEl);if(b)b.onclick=()=>{setUI('penOnly',!UI.penOnly);b.setAttribute('aria-pressed',pr(!!UI.penOnly));toast(UI.penOnly?'Apple Pencilだけで描きます。指1本でスクロールできます':'指でも描けるように戻しました');};}
 function rotHTML(l){return slider('oRot','回転',-180,180,1,l.rot||0,v=>v+'°')+`<div class="row"><span class="lbl"></span>${[-90,-15,0,15,90].map(v=>`<button class="chip" data-rot="${v}">${v===0?'0°に戻す':(v>0?'+':'')+v+'°'}</button>`).join('')}</div>`;}
 function wireRot(l){
   wireSlider('oRot',v=>v+'°',v=>{l.rot=v;paintLayer(cur.layer);updSel();markDirty();},()=>pushStruct(cur.page));
