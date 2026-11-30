@@ -65,7 +65,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pg.droptgt .pgbox{box-shadow:0 0 0 5px var(--accent),0 10px 26px rgb(0 0 0 / .14)}
 .pg.droptgt .pgbox::after{content:'ここへ移す';position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:50;background:var(--accent);color:#fff;font-size:13px;font-weight:700;padding:4px 12px;border-radius:999px;pointer-events:none}
 .pghead{display:flex;align-items:center;justify-content:space-between;height:34px}
-.pgno{font-family:var(--f-logo);font-size:14px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.pgno{border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:4px 9px;color:var(--fg);font-family:var(--f-logo);font-size:14px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .pgbtns{display:flex;gap:1px}
 .pgbtns .ib{width:32px;height:32px}
 .pgbtns .ic{width:18px;height:18px}
@@ -191,6 +191,11 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
 #aguide i.mid{background:#7b5cd6}
 #aguide .gx{top:-2000px;bottom:-2000px;width:calc(1.5px / var(--s));margin-left:calc(-.75px / var(--s))}
 #aguide .gy{left:-2000px;right:-2000px;height:calc(1.5px / var(--s));margin-top:calc(-.75px / var(--s))}
+.pglist{display:flex;flex-wrap:wrap;gap:10px;max-height:46vh;overflow-y:auto;touch-action:pan-y;padding:2px}
+.pgthumb{position:relative;border:2px solid var(--line);border-radius:8px;padding:0;background:#fff;overflow:hidden;width:84px}
+.pgthumb canvas{display:block;width:100%;height:auto}
+.pgthumb[aria-pressed="true"]{border-color:var(--accent)}
+.pgthumb span{position:absolute;left:4px;bottom:4px;font-size:11px;font-weight:700;background:rgb(0 0 0 / .6);color:#fff;border-radius:6px;padding:1px 6px}
 .nudge [data-nd]{min-width:46px;justify-content:center;font-size:16px}
 .phsz{margin:-4px 0 0}.phsz b.ok{color:#2f8a57}.phsz b.mid{color:#b7791f}.phsz b.low{color:#d6332a}
 #phv{position:fixed;inset:0;z-index:58;background:#2a2b30;display:grid;grid-template-rows:auto 1fr;color:#fff}
@@ -868,8 +873,9 @@ function buildPages(){
 }
 function buildPage(p){
   const sec=document.createElement('section');sec.className='pg';
-  sec.innerHTML=`<div class="pghead"><b class="pgno"></b><span class="pgbtns"><button class="ib" data-a="up" aria-label="前へ移動">${ic('up')}</button><button class="ib" data-a="down" aria-label="後ろへ移動">${ic('down')}</button><button class="ib" data-a="dup" aria-label="ページを複製">${ic('copy')}</button><button class="ib danger" data-a="del" aria-label="ページを削除">${ic('trash')}</button></span></div><div class="pgbox"><div class="pgin"></div></div>`;
+  sec.innerHTML=`<div class="pghead"><button class="pgno" title="ページの一覧"></button><span class="pgbtns"><button class="ib" data-a="up" aria-label="前へ移動">${ic('up')}</button><button class="ib" data-a="down" aria-label="後ろへ移動">${ic('down')}</button><button class="ib" data-a="dup" aria-label="ページを複製">${ic('copy')}</button><button class="ib danger" data-a="del" aria-label="ページを削除">${ic('trash')}</button></span></div><div class="pgbox"><div class="pgin"></div></div>`;
   p._sec=sec;p._box=$('.pgbox',sec);p._in=$('.pgin',sec);
+  $('.pgno',sec).onclick=()=>{setCurPage(p);sheet=sheet==='pages'?null:'pages';renderSheet();};
   $$('[data-a]',sec).forEach(b=>{if(b.dataset.a==='del')twoTap(b,()=>delPage(p),'もう一度押すとページを削除します');else b.onclick=()=>pageOp(p,b.dataset.a);});
   const inn=p._in;
   inn.addEventListener('pointerdown',e=>{
@@ -1535,7 +1541,7 @@ function renderSheet(){
   railSoon();dockSoon();
   $$('[data-act]').forEach(b=>b.setAttribute('aria-pressed',pr(b.dataset.act===sheet)));
   sheetEl.hidden=!sheet;if(!sheet||!work){sheetEl.innerHTML='';return;}
-  ({tool:toolSheet,layers:layerSheet,photos:photoSheet,material:materialSheet,export:exportSheet,script:scriptSheet})[sheet]();
+  ({tool:toolSheet,layers:layerSheet,photos:photoSheet,material:materialSheet,export:exportSheet,script:scriptSheet,pages:pagesSheet})[sheet]();
   const c=$('#shClose',sheetEl);if(c)c.onclick=()=>{sheet=null;renderSheet();};
 }
 function toolSheet(){
@@ -1775,6 +1781,14 @@ function materialSheet(){
   wireChips('wkoma',k=>{const p=cur.page;if(!p)return;addKomaLayer(p,WKOMA.find(x=>x[0]===k)[2].map(([x,y,w,h])=>({id:uid(),type:'panel',x,y,w,h})),'縦読み向けのコマ枠を追加しました。線をつかむと動かせます');});$('#kAdd1',sheetEl).onclick=addPanel;
   wireChips('fx',v=>v==='speed'?genSpeed():genFocus(v==='focus2'));
   $('#toScript',sheetEl).onclick=()=>{sheet='script';renderSheet();};
+}
+/* ===== ページの一覧：小さな絵をタップするとそのページへ ===== */
+function pagesSheet(){
+  sheetEl.innerHTML=head('ページの一覧',`全${work.pages.length}ページ`)+`<div class="pglist"></div><p class="note">タップするとそのページへ移動します。並べ替え・複製・削除は各ページの上のボタンでできます。</p>`;
+  const box=$('.pglist',sheetEl);
+  work.pages.forEach((p,i)=>{const b=document.createElement('button');b.className='pgthumb';b.setAttribute('aria-label',`${i+1}ページ目へ`);b.setAttribute('aria-pressed',pr(p===cur.page));
+    const c=renderPage(p,.12);b.appendChild(c);const n=document.createElement('span');n.textContent=i+1;b.appendChild(n);
+    b.onclick=()=>{setCurPage(p);sheet=null;renderSheet();requestAnimationFrame(()=>p._sec.scrollIntoView({block:'start',behavior:'smooth'}));};box.appendChild(b);});
 }
 /* ===== 台本からまとめて：1行＝吹き出し1つ。「/」で吹き出しの中を改行。今のページに右上から順に、左右交互に置く ===== */
 let scriptDraft='',scriptVert=true;
