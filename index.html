@@ -354,6 +354,8 @@ const BUBBLES=[['none','なし'],['ellipse','まる'],['box','しかく'],['spik
 const TAILS=[['none','なし',null],['ul','↖',225],['u','↑',270],['ur','↗',315],['l','←',180],['r','→',0],['dl','↙',135],['d','↓',90],['dr','↘',45]];
 const TONES=[.1,.2,.35,.5,.7];
 const KOMA=[['1','1コマ',[[1]]],['2','2段',[[1],[1]]],['3','3段',[[1],[1],[1]]],['4','4コマ',[[1],[1],[1],[1]]],['2a','上を2分割',[[1,1],[1]]],['3a','中を2分割',[[1],[1,1],[1]]],['3b','大小',[[2,1],[1],[1,2]]]];
+/* 縦読み向けのコマ割り（仮）：コマの間を広く取る。[記号,名前,[x,y,w,h]...] ページは800×1130 */
+const WKOMA=[['w2','2コマ（間を広く）',[[40,40,720,425],[40,665,720,425]]],['w1','横長1コマ',[[40,330,720,470]]],['w3','ずらし3コマ',[[40,40,470,300],[290,415,470,300],[40,790,470,300]]],['wb','大ゴマ（左右裁ち切り）',[[-10,110,820,910]]]];
 const SHAPES=[['line','直線'],['rect','四角'],['ellipse','だ円'],['rectf','四角(塗り)'],['ellipsef','だ円(塗り)']];
 const ICONS={
   grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
@@ -1748,12 +1750,15 @@ function mergeDown(){
 }
 function materialSheet(){
   const n=work.pages.indexOf(cur.page)+1;
+  const kpR=rs=>`<span class="kp">${rs.map(r=>`<i style="left:${Math.max(0,r.x)/PW*100}%;top:${r.y/PH*100}%;width:${Math.min(PW,r.w+Math.min(0,r.x))/PW*100}%;height:${r.h/PH*100}%"></i>`).join('')}</span>`;
   const kp=rows=>`<span class="kp">${komaRects(rows).map(r=>`<i style="left:${r.x/PW*100}%;top:${r.y/PH*100}%;width:${r.w/PW*100}%;height:${r.h/PH*100}%"></i>`).join('')}</span>`;
   sheetEl.innerHTML=head('素材（仮）',`${n}ページ目に新しいレイヤーで追加`)+`<div class="sub">コマ割り</div><div class="row">${KOMA.map(([k,name,rows])=>`<button class="chip kchip" data-koma="${k}">${kp(rows)}${name}</button>`).join('')}</div>
+  <div class="sub">縦読み向け（コマの間を広く・仮）</div><div class="row">${WKOMA.map(([k,name,rs])=>`<button class="chip kchip" data-wkoma="${k}">${kpR(rs.map(([x,y,w,h])=>({x,y,w,h})))}${name}</button>`).join('')}</div>
   <div class="row"><button class="chip go" id="kAdd1">${ic('plus')}コマを1つ追加</button></div>
   <div class="sub">効果線</div><div class="row"><button class="chip" data-fx="focus1">集中線（弱）</button><button class="chip" data-fx="focus2">集中線（強）</button><button class="chip" data-fx="speed">スピード線</button></div>
   <p class="note">コマ枠は絵や写真より上・セリフより下に入り、コマの外を用紙の色で隠します（はみ出し防止）。「移動」の道具でコマの線をつかむと、動かす・大きさを変える・分ける・消すができます。<br>追加した線は普通の絵レイヤーなので、塗りつぶしの境目にも使えます。</p>`;
-  wireChips('koma',k=>genKoma(KOMA.find(x=>x[0]===k)[2]));$('#kAdd1',sheetEl).onclick=addPanel;
+  wireChips('koma',k=>genKoma(KOMA.find(x=>x[0]===k)[2]));
+  wireChips('wkoma',k=>{const p=cur.page;if(!p)return;addKomaLayer(p,WKOMA.find(x=>x[0]===k)[2].map(([x,y,w,h])=>({id:uid(),type:'panel',x,y,w,h})),'縦読み向けのコマ枠を追加しました。線をつかむと動かせます');});$('#kAdd1',sheetEl).onclick=addPanel;
   wireChips('fx',v=>v==='speed'?genSpeed():genFocus(v==='focus2'));
 }
 function photoSheet(){
