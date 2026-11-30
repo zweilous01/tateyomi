@@ -185,6 +185,17 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
 #ghost{position:fixed;left:0;top:0;width:84px;height:84px;object-fit:cover;border-radius:10px;pointer-events:none;z-index:50;opacity:.85;box-shadow:0 8px 24px rgb(0 0 0 / .3);outline:3px solid var(--muted)}
 #ghost.ok{outline-color:var(--accent)}
 #toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;background:var(--fg);color:var(--surface);font-size:13px;padding:8px 14px;border-radius:999px;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgb(0 0 0 / .2)}
+#phv{position:fixed;inset:0;z-index:58;background:#2a2b30;display:grid;grid-template-rows:auto 1fr;color:#fff}
+#phv .phead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px}
+#phv .phead b{font-size:15px;margin-right:auto}
+#phv .phead .chip:not(.go):not([aria-pressed="true"]){color:var(--fg)}
+#phv .pscroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding:12px 0 40px}
+#phv .pcol{margin:0 auto;background:#fff;box-shadow:0 0 0 8px #111,0 10px 40px rgb(0 0 0 / .5);border-radius:2px}
+#phv .pcol img{display:block;width:100%}
+#phv .pcol .pmark{position:relative;height:0}
+#phv .pcol .pmark span{position:absolute;right:calc(100% + 14px);top:-9px;font-size:11px;color:#bbb;white-space:nowrap}
+#phv.lines .pcol img+.pmark::before{content:'';position:absolute;left:0;right:0;border-top:1px dashed #e0457b}
+#phv .pnote{font-size:12px;color:#c9c9cf;text-align:center;margin:14px 16px 0}
 #out{position:fixed;inset:0;z-index:60;background:rgb(0 0 0 / .6);display:grid;place-items:center;padding:16px}
 .outbox{background:var(--surface);border-radius:14px;width:min(560px,100%);max-height:100%;display:grid;grid-template-rows:auto auto auto 1fr;gap:8px;padding:14px;box-sizing:border-box;min-height:0}
 .outimg{overflow:auto;min-height:0;border:1px solid var(--line);border-radius:8px;background:#fff}
@@ -263,6 +274,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
     <button class="ib" id="undoBtn" aria-label="ひとつ戻す" data-ic="undo"></button>
     <button class="ib" id="redoBtn" aria-label="やり直す" data-ic="redo"></button>
     <button class="status" id="status" data-s="saved">保存済み</button>
+    <button class="ib" id="phoneBtn" aria-label="スマホで読んでみる" title="スマホで読んでみる" data-ic="phone"></button>
     <button class="ib" id="exportBtn" aria-label="書き出し" data-ic="export"></button>
     <button class="fold" id="topFold" aria-label="上の帯をたたむ" data-ic="chevU"></button>
   </header>
@@ -303,6 +315,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
 <input type="file" id="bkFile" accept=".json,application/json,.tateyomi" hidden>
 <img id="ghost" alt="" hidden>
 <div id="toast" role="status" hidden></div>
+<div id="phv" hidden><div class="phead"><b>スマホで読んでみる</b><button class="chip" data-pw="375">小さいスマホ</button><button class="chip" data-pw="390">ふつう</button><button class="chip" data-pw="430">大きいスマホ</button><button class="chip" id="phLines" aria-pressed="false">ページの区切り</button><button class="chip go" id="phClose">閉じる</button></div><div class="pscroll"><div class="pcol"></div><p class="pnote">スマホと同じ幅で、全ページを縦につなげて表示しています。目を細めずに文字が読めるか、コマの間（ま）がちょうどよいかを確かめてください。</p></div></div>
 <div id="out" hidden>
   <div class="outbox">
     <div class="shead"><b>書き出した画像</b><button class="chip" id="outClose">閉じる</button></div>
@@ -358,6 +371,7 @@ const ICONS={
   up:'M12 19V5M6 11l6-6 6 6', down:'M12 5v14M6 13l6 6 6-6',
   plus:'M12 5v14M5 12h14', minus:'M5 12h14',
   copy:'M8 8h11v11H8zM5 16V5h11', trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
+  phone:'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
   merge:'M12 4v10M7 9l5 5 5-5M5 19h14', close:'M6 6l12 12M18 6L6 18', chev:'M6 9l6 6 6-6', chevR:'M9 6l6 6-6 6', chevU:'M6 15l6-6 6 6',
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
@@ -1440,6 +1454,24 @@ async function exportPages(mode){
   $('#toast').hidden=true;await deliverAll(items);
 }
 $('#outClose').onclick=()=>{$('#out').hidden=true;};
+/* ===== スマホで読んでみる：スマホと同じ幅で全ページを縦につなげて見る（見るだけ。作品は変えない） ===== */
+let phW=390,phUrls=[];
+try{phW=+localStorage.getItem('tateyomi.phW')||390;}catch(e){}
+async function phoneView(){
+  commitFloat();const v=$('#phv'),col=$('.pcol',v);toast('スマホの幅で並べています…',20000);await prepareExport();
+  phUrls.forEach(u=>URL.revokeObjectURL(u));phUrls=[];col.innerHTML='';
+  const k=Math.min(2.4,(window.devicePixelRatio||2)*430/PW);let curImg=null;
+  for(let i=0;i<work.pages.length;i++){const p=work.pages[i];const b=await canvasBlob(renderPage(p,k),'image/jpeg',.9),u=URL.createObjectURL(b);phUrls.push(u);
+    const m=document.createElement('div');m.className='pmark';m.innerHTML=`<span>${i+1}</span>`;col.appendChild(m);
+    const im=new Image();im.alt=`${i+1}ページ目`;im.src=u;col.appendChild(im);if(p===cur.page)curImg=m;}
+  phSize();$('#toast').hidden=true;v.hidden=false;
+  if(curImg)requestAnimationFrame(()=>{$('.pscroll',v).scrollTop=curImg.offsetTop-12;});
+}
+function phSize(){$('#phv .pcol').style.width=phW+'px';$$('#phv [data-pw]').forEach(b=>b.setAttribute('aria-pressed',pr(+b.dataset.pw===phW)));}
+$$('#phv [data-pw]').forEach(b=>b.onclick=()=>{const sc=$('#phv .pscroll'),r=sc.scrollTop/Math.max(1,sc.scrollHeight);phW=+b.dataset.pw;try{localStorage.setItem('tateyomi.phW',phW);}catch(e){}phSize();sc.scrollTop=r*sc.scrollHeight;});
+$('#phLines').onclick=()=>{const v=$('#phv'),on=!v.classList.contains('lines');v.classList.toggle('lines',on);$('#phLines').setAttribute('aria-pressed',pr(on));};
+$('#phClose').onclick=()=>{$('#phv').hidden=true;phUrls.forEach(u=>URL.revokeObjectURL(u));phUrls=[];$('#phv .pcol').innerHTML='';};
+$('#phoneBtn').onclick=()=>phoneView();
 
 /* ================= 設定シート ================= */
 const pr=b=>b?'true':'false';
@@ -1697,8 +1729,10 @@ function photoSheet(){
 function exportSheet(){
   const n=work.pages.indexOf(cur.page)+1;
   sheetEl.innerHTML=head('書き出し','PNG画像で保存')+`<div class="row"><button class="chip go" data-ex="one">${n}ページ目だけ</button><button class="chip" data-ex="long">全ページを縦につなげて1枚</button><button class="chip" data-ex="each">全ページを1枚ずつ</button></div>
-  <p class="note">保存するときに確認が出ます。「1枚ずつ」はページの数だけ確認が出ます。作品そのものは自動で保存されているので、書き出しは投稿用の画像を作るときだけで大丈夫です。</p>`;
+  <p class="note">保存するときに確認が出ます。「1枚ずつ」はページの数だけ確認が出ます。作品そのものは自動で保存されているので、書き出しは投稿用の画像を作るときだけで大丈夫です。</p>
+  <div class="row"><button class="chip" id="exPhone">${ic('phone')}書き出す前に、スマホで読んでみる</button></div>`;
   wireChips('ex',m=>exportPages(m));
+  $('#exPhone',sheetEl).onclick=()=>phoneView();
 }
 
 /* ================= 起動 ================= */
