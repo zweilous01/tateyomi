@@ -250,7 +250,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
 <div id="boot">読み込み中…</div>
 
 <div id="gallery" class="view" hidden>
-  <header class="top gut"><div class="logo">タテ読み漫画工房<small>マイギャラリー</small></div><div class="gtools"><button class="chip" id="hidBtn">🔒 非表示の作品</button><button class="chip" id="pwBtn">パスワード設定</button><button class="chip go" id="newWork">＋ 新しい漫画</button></div></header>
+  <header class="top gut"><div class="logo">タテ読み漫画工房<small>マイギャラリー</small></div><div class="gtools"><button class="chip" id="hidBtn">🔒 非表示の作品</button><button class="chip" id="pwBtn">パスワード設定</button><button class="chip" id="bkIn" title="「ファイルに保存」で作ったファイルから作品を読み込みます">ファイルから読み込む</button><button class="chip go" id="newWork">＋ 新しい漫画</button></div></header>
   <main class="gmain gut"><div class="cards" id="cards"></div><p class="note gnote" id="storeNote"></p></main>
 </div>
 
@@ -300,6 +300,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
 </div>
 
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
+<input type="file" id="bkFile" accept=".json,application/json,.tateyomi" hidden>
 <img id="ghost" alt="" hidden>
 <div id="toast" role="status" hidden></div>
 <div id="out" hidden>
@@ -676,15 +677,16 @@ async function showGallery(){
   list.forEach(d=>{
     const a=document.createElement('article');a.className='card'+(d.hidden?' hid':'');
     const dt=new Date(d.updatedAt||0),when=`${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}`;
-    a.innerHTML=`<button class="cthumb" aria-label="${esc(d.title)}を開く"><img alt=""></button><b>${esc(d.title||'無題の漫画')}</b><small>${d.pageCount||1}ページ・${when}</small>${d.hidden?'<span class="hidtag">非表示中</span>':''}<div class="row"><button class="chip" data-a="dup">複製</button><button class="chip" data-a="hid">${d.hidden?'表示に戻す':'非表示'}</button><button class="chip danger" data-a="del">削除</button></div>`;
+    a.innerHTML=`<button class="cthumb" aria-label="${esc(d.title)}を開く"><img alt=""></button><b>${esc(d.title||'無題の漫画')}</b><small>${d.pageCount||1}ページ・${when}</small>${d.hidden?'<span class="hidtag">非表示中</span>':''}<div class="row"><button class="chip" data-a="dup">複製</button><button class="chip" data-a="hid">${d.hidden?'表示に戻す':'非表示'}</button><button class="chip danger" data-a="del">削除</button><button class="chip" data-a="bk" title="作品を1つのファイルにして「ファイル」アプリなどに保存します">ファイルに保存</button></div>`;
     if(d.thumb)Store.getUrl(d.thumb).then(u=>{if(u)$('img',a).src=u;});
     $('.cthumb',a).onclick=()=>openWork(d.id);
     $('[data-a=dup]',a).onclick=()=>dupWork(d);
     $('[data-a=hid]',a).onclick=()=>setHidden(d,!d.hidden);
     twoTap($('[data-a=del]',a),()=>delWork(d),'もう一度で削除');
+    $('[data-a=bk]',a).onclick=()=>backupWork(d);
     box.appendChild(a);
   });
-  $('#storeNote').textContent={cloud:'作品と写真はclaude.aiのあなたのアカウントに保存されます。スマホでもパソコンでも同じ作品を開けます。',local:'作品と写真はこのiPadの中に保存されます（ネットには送られません）。ホーム画面のアイコンから開いてください。',memory:'この表示では保存できません。ページを閉じると作品は消えます。'}[Store.mode];
+  $('#storeNote').textContent={cloud:'作品と写真はclaude.aiのあなたのアカウントに保存されます。スマホでもパソコンでも同じ作品を開けます。',local:'作品と写真はこのiPadの中に保存されます（ネットには送られません）。ホーム画面のアイコンから開いてください。大事な作品は、ときどき「ファイルに保存」で控えを作っておくと安心です。',memory:'この表示では保存できません。ページを閉じると作品は消えます。'}[Store.mode];
 }
 /* ===== 非表示とパスワード（全作品で共通のパスワード1つ。この端末だけに保存） ===== */
 let hidOpen=false;
@@ -753,6 +755,42 @@ async function dupWork(d){
     await Store.setDoc('works',uid(),nd);toast('複製しました');}catch(e){toast('複製できませんでした');}
   showGallery();
 }
+/* ===== バックアップ：作品を1つのファイル（中身はJSON）にして保存・読み込み。読み込みは新しい作品として足すだけで、今の作品は変えない ===== */
+const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b);});
+async function saveFile(blob,name){
+  const f=new File([blob],name,{type:blob.type||'application/octet-stream'});
+  let ok=false;try{ok=!!(navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){}
+  if(ok){try{await navigator.share({files:[f]});return true;}catch(e){if(e&&e.name==='AbortError')return false;}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true;
+}
+async function backupWork(d){
+  if(work&&work.id===d.id)await saveWork(true);
+  toast('ファイルを作っています…',30000);
+  try{const doc=await Store.getDoc('works',d.id);if(!doc)throw new Error('見つかりません');
+    const keys=new Set();(doc.pages||[]).forEach(p=>(p.layers||[]).forEach(l=>{if((l.type==='raster'||l.type==='image')&&l.key)keys.add(l.key);}));if(doc.thumb)keys.add(doc.thumb);
+    const blobs={};for(const k of keys){try{const b=await Store.getBlob(k);if(b)blobs[k]=await blobToData(b);}catch(e){}}
+    const {id:_,...rest}=doc;
+    const out={app:'tateyomi',kind:'work',v:1,savedAt:Date.now(),doc:rest,blobs};
+    const dt=new Date(),stamp=`${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}`;
+    $('#toast').hidden=true;
+    if(await saveFile(new Blob([JSON.stringify(out)],{type:'application/json'}),`${safeName(doc.title||'無題の漫画')}_${stamp}.tateyomi.json`))toast('ファイルにしました。「ファイル」アプリなどに保存してください',3500);
+  }catch(e){toast('ファイルにできませんでした：'+((e&&e.message)||'エラー'),4000);}
+}
+async function restoreWork(file){
+  toast('読み込んでいます…',30000);
+  try{const o=JSON.parse(await file.text());
+    if(!o||o.app!=='tateyomi'||o.kind!=='work'||!o.doc||!Array.isArray(o.doc.pages))throw new Error('この漫画工房のファイルではありません');
+    const doc=JSON.parse(JSON.stringify(o.doc)),map=new Map();
+    const put=async k=>{if(!k)return null;if(map.has(k))return map.get(k);const u=o.blobs&&o.blobs[k];if(!u){map.set(k,null);return null;}
+      const b=await (await fetch(u)).blob();const nk=await Store.putBlob(b);map.set(k,nk);return nk;};
+    for(const p of doc.pages){p.id=p.id||uid();for(const l of p.layers||[])if((l.type==='raster'||l.type==='image')&&l.key)l.key=await put(l.key);}
+    doc.thumb=await put(doc.thumb);doc.title=(doc.title||'無題の漫画');doc.hidden=false;doc.updatedAt=Date.now();doc.pageCount=doc.pages.length;
+    await Store.setDoc('works',uid(),doc);toast('読み込みました：'+doc.title,3000);
+  }catch(e){toast('読み込めませんでした：'+((e&&e.message)||'エラー'),4500);}
+  showGallery();
+}
+$('#bkIn').onclick=()=>$('#bkFile').click();
+$('#bkFile').onchange=e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)restoreWork(f);};
 $('#newWork').onclick=()=>startWork(false);
 async function startWork(sample){
   work={id:uid(),title:'無題の漫画',pages:[newPage(sample)],lastKeys:new Set(),saved:false};
