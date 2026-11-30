@@ -106,9 +106,9 @@ a.chip{color:var(--fg);text-decoration:none}
 #zoomVal{font-size:11px;min-width:3.8em;border:0;background:none;font-variant-numeric:tabular-nums;padding:0}
 #rotVal{font-size:11px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-variant-numeric:tabular-nums;padding:3px 9px;margin-left:4px}
 
-#sheet .row.more .chip{font-size:12px}
+#sheet .row.more .chip{font-size:13px}
 #sheet .morebox{display:grid;gap:9px;padding:9px 10px;border-radius:12px;background:var(--chip)}
-#sheet{max-height:36%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);padding-block:8px 12px;display:grid;gap:9px;align-content:start}
+#sheet{max-height:36%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);padding-block:6px 10px;display:grid;gap:6px;align-content:start}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;letter-spacing:.04em}
 .shead small{font-weight:400;color:var(--muted);margin-left:6px;letter-spacing:0;font-size:12px}
 .tbar{display:flex;gap:2px;overflow-x:auto;padding-block:4px 5px;background:var(--surface);border-top:1px solid var(--line)}
@@ -118,6 +118,14 @@ a.chip{color:var(--fg);text-decoration:none}
 .sep{width:1px;flex:none;background:var(--line);margin:6px 3px}
 
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#sheet .row{gap:10px}
+#sheet .chip{min-height:42px;padding:8px 14px;font-size:14px}
+#sheet .chip.kchip{min-height:0}
+#sheet .sw{width:38px;height:38px}
+#sheet input[type=range]{height:34px}
+/* 「ほかの操作」などの引き出しボタンは1行で横にすべらせる（窓を高くしない） */
+#sheet .row.more{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;padding-bottom:2px;scrollbar-width:none}
+#sheet .row.more .chip{flex:none}
 .lbl{font-size:12px;color:var(--muted);min-width:4.6em}
 .chip{border:1px solid var(--line);background:var(--chip);border-radius:9px;padding:7px 11px;font-size:13px;line-height:1.2;display:inline-flex;align-items:center;gap:5px}
 .chip .ic{width:17px;height:17px}
@@ -1603,8 +1611,7 @@ function toolSheet(){
   if(tool==='pen')h=head('ペン')+kind+slider('bSize','太さ',1,80,1,brush.size,v=>v+'px')+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+slider('bStab','手ぶれ補正',0,90,5,Math.round(brush.stab*100),v=>v)+colorsHTML(brush.color);
   if(tool==='line')h=head('図形')+`<div class="row"><span class="lbl">形</span>${chips('shape',SHAPES,shape)}</div>`+kind+slider('bSize','太さ',1,80,1,brush.size,v=>v+'px')+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+colorsHTML(brush.color);
   if(tool==='fill')h=head('塗りつぶし','線で囲まれた所を塗ります')+`<div class="row"><span class="lbl">塗り方</span>${chips('fk',[['color','色'],['tone','トーン']],fillKind)}</div>${fillKind==='tone'?toneChips():''}`+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+colorsHTML(brush.color);
-  if(tool==='pen')h+=`<div class="row"><button class="chip" id="qLine" aria-pressed="${pr(!!UI.qline)}">線を引いて止めると直線に（仮）</button></div>`;
-  if(tool==='pen'||tool==='line')h+=penOnlyRow();
+  if(tool==='pen'||tool==='line')h+=penOnlyRow(tool==='pen'?`<button class="chip" id="qLine" aria-pressed="${pr(!!UI.qline)}">止めると直線（仮）</button>`:'');
   sheetEl.innerHTML=h;wirePenOnly();
   {const q=$('#qLine',sheetEl);if(q)q.onclick=()=>{setUI('qline',!UI.qline);q.setAttribute('aria-pressed',pr(!!UI.qline));toast(UI.qline?'線を引いたあと、ペンを止めて少し待つと直線になります':'止めても直線にしないようにしました');};}
   wireChips('kind',v=>{brush.kind=v;pc();});wireChips('tone',v=>{brush.tone=+v;pc();});wireChips('shape',v=>{shape=v;pc();});wireChips('fk',v=>{fillKind=v;pc();});
@@ -1625,7 +1632,7 @@ function wireNudge(){
   const st=$('#ndStep',sheetEl);if(st)st.onclick=()=>{nStep=nStep===1?10:1;st.textContent=nStep+'pxずつ';};
   const ce=$('#ndCenter',sheetEl);if(ce)ce.onclick=()=>{const o=selObj();if(!o||cur.layer.locked)return;const b=objBounds(o),dx=Math.round(PW/2-(b.x+b.w/2));if(!dx){toast('もう真ん中です',1200);return;}nudgeT=0;nudge(dx,0);nudgeT=0;};
 }
-function penOnlyRow(){return `<div class="row"><button class="chip" id="penOnly" aria-pressed="${pr(!!UI.penOnly)}">ペンだけで描く（指はスクロール）</button></div>`;}
+function penOnlyRow(extra=''){return `<div class="row"><button class="chip" id="penOnly" aria-pressed="${pr(!!UI.penOnly)}">ペンだけで描く</button>${extra}</div>`;}
 function wirePenOnly(){const b=$('#penOnly',sheetEl);if(b)b.onclick=()=>{setUI('penOnly',!UI.penOnly);b.setAttribute('aria-pressed',pr(!!UI.penOnly));toast(UI.penOnly?'Apple Pencilだけで描きます。指1本でスクロールできます':'指でも描けるように戻しました');};}
 function rotHTML(l){return slider('oRot','回転',-180,180,1,l.rot||0,v=>v+'°')+`<div class="row"><span class="lbl"></span>${[-90,-15,0,15,90].map(v=>`<button class="chip" data-rot="${v}">${v===0?'0°に戻す':(v>0?'+':'')+v+'°'}</button>`).join('')}</div>`;}
 function wireRot(l){
@@ -1638,7 +1645,7 @@ function phoneSizeNote(v){const n=Math.round(v*390/PW);const [t,c]=n>=14?['読�
   return `スマホで見ると約${n}px：<b class="${c}">${t}</b>`;}
 function textSheet(l){
   const FN=FONTS[l.font]||FONTS[0],canMove=cur.layer.type==='talk'||cur.layer.type==='text';
-  const MORE=[['font','フォント：'+FN.name],['style','縦書き・フチ'],['color','色'],['rot','回転'],['pos','位置'],...(canMove?[['page','ページ移動']]:[]),['edit','複製・削除']];
+  const MORE=[['tail','しっぽ：'+((TAILS.find(t=>t[0]===(l.tail||'none'))||TAILS[0])[1])],['font','フォント：'+FN.name],['style','縦書き・フチ'],['color','色'],['edit','複製・削除'],['rot','回転'],['pos','位置'],['size','大きさの目安'],...(canMove?[['page','ページ移動']]:[])];
   if(textMore&&!MORE.some(m=>m[0]===textMore))textMore=null;
   const panel={
     font:()=>`<div class="row">${FONTS.map((f,i)=>`<button class="chip fontchip" data-font="${i}" style="font-family:${f.fam},sans-serif;font-weight:${f.w}" aria-pressed="${pr(l.font===i)}">あア字<small>${f.name}</small></button>`).join('')}</div>`,
@@ -1646,32 +1653,33 @@ function textSheet(l){
     color:()=>colorsHTML(l.color),
     rot:()=>rotHTML(l),
     pos:()=>nudgeHTML(),
+    size:()=>`<p class="note phsz" id="oPhone" style="margin:0">${phoneSizeNote(textLayout(l).s)}</p>${l.bw>0?`<div class="row"><button class="chip" id="oFit">文字を吹き出しにぴったり</button><button class="chip" id="oUnfix">吹き出しを文字に合わせる</button></div>`:'<p class="note" style="margin:0">吹き出しの大きさを変えると、「文字を吹き出しにぴったり」ボタンがここに出ます。</p>'}`,
+    tail:()=>`<div class="row">${TAILS.map(([v,n])=>`<button class="chip" data-tail="${v}" aria-pressed="${pr(v===(l.tail||'none'))}" ${l.bubble==='none'?'disabled':''}>${n}</button>`).join('')}</div>`,
     page:()=>`<div class="row"><button class="chip" id="oPrev">${ic('up')}前のページへ</button><button class="chip" id="oNext">${ic('down')}次のページへ</button></div><p class="note">吹き出しを別のページの上までドラッグして離しても移せます。</p>`,
     edit:()=>`<div class="row"><button class="chip" id="oDup">${ic('copy')}複製</button><button class="chip danger" id="oDel">${ic('trash')}削除</button></div>`,
   };
-  sheetEl.innerHTML=head('文字',l.locked?'ロック中':'')+`<textarea id="oText" rows="2" aria-label="文字の内容"></textarea>
+  sheetEl.innerHTML=head('文字',l.locked?'ロック中':'')+`<textarea id="oText" rows="1" aria-label="文字の内容"></textarea>
   ${slider('oSize','文字の大きさ',6,260,1,textLayout(l).s,v=>v+'px')}
-  <p class="note phsz" id="oPhone">${phoneSizeNote(textLayout(l).s)}</p>
-  ${l.bw>0?`<div class="row"><span class="lbl">合わせる</span><button class="chip" id="oFit">文字を吹き出しにぴったり</button><button class="chip" id="oUnfix">吹き出しを文字に合わせる</button></div>`:''}
   <div class="row"><span class="lbl">吹き出し</span>${chips('bub',BUBBLES,l.bubble)}</div>
-  <div class="row"><span class="lbl">しっぽ</span>${TAILS.map(([v,n])=>`<button class="chip" data-tail="${v}" aria-pressed="${pr(v===(l.tail||'none'))}" ${l.bubble==='none'?'disabled':''}>${n}</button>`).join('')}</div>
   <div class="row more">${MORE.map(([k,n])=>`<button class="chip" data-more="${k}" aria-pressed="${pr(textMore===k)}">${n} ${textMore===k?'▴':'▾'}</button>`).join('')}</div>
   ${textMore?`<div class="morebox">${panel[textMore]()}</div>`:''}`;
   const ta=$('#oText',sheetEl);ta.value=l.text;ta.addEventListener('focus',()=>pushStruct(cur.page),{once:true});
   ta.oninput=()=>{l.text=ta.value;l.name=(ta.value.split('\n')[0]||'文字').slice(0,12);paintLayer(cur.layer);updSel();markDirty();};
-  wireSlider('oSize',v=>v+'px',v=>{l.size=v;$('#oPhone',sheetEl).innerHTML=phoneSizeNote(v);if(l.bw>0)l.fs=true;paintLayer(cur.layer);updSel();markDirty();},()=>pushStruct(cur.page));
-  if(l.bw>0){$('#oFit',sheetEl).onclick=()=>objEdit(x=>{x.fs=false;x.size=textLayout(x).s;x.fs=true;});
-    $('#oUnfix',sheetEl).onclick=()=>objEdit(x=>{x.size=textLayout(x).s;x.bw=0;x.bh=0;x.fs=false;});}
-  wireChips('bub',v=>objEdit(x=>x.bubble=v));wireChips('tail',v=>objEdit(x=>x.tail=v));
+  wireSlider('oSize',v=>v+'px',v=>{l.size=v;{const ph=$('#oPhone',sheetEl);if(ph)ph.innerHTML=phoneSizeNote(v);}if(l.bw>0)l.fs=true;paintLayer(cur.layer);updSel();markDirty();},()=>pushStruct(cur.page));
+  wireChips('bub',v=>objEdit(x=>x.bubble=v));
   wireChips('more',k=>{textMore=textMore===k?null:k;renderSheet();});
   if(textMore==='font')wireChips('font',v=>objEdit(x=>x.font=+v));
   if(textMore==='style'){$('#oVert',sheetEl).onclick=()=>objEdit(x=>x.vertical=!x.vertical);$('#oOut',sheetEl).onclick=()=>objEdit(x=>x.outline=!x.outline);}
   if(textMore==='color')wireColors(c=>{setColor(c);objEdit(x=>x.color=c);});
   if(textMore==='rot')wireRot(l);
+  if(textMore==='tail')wireChips('tail',v=>objEdit(x=>x.tail=v));
+  if(textMore==='size'&&l.bw>0){$('#oFit',sheetEl).onclick=()=>objEdit(x=>{x.fs=false;x.size=textLayout(x).s;x.fs=true;});
+    $('#oUnfix',sheetEl).onclick=()=>objEdit(x=>{x.size=textLayout(x).s;x.bw=0;x.bh=0;x.fs=false;});}
   if(textMore==='pos')wireNudge();
   if(textMore==='page'){$('#oPrev',sheetEl).onclick=()=>moveTalkTo(-1);$('#oNext',sheetEl).onclick=()=>moveTalkTo(1);}
   if(textMore==='edit'){$('#oDup',sheetEl).onclick=dupObj;twoTap($('#oDel',sheetEl),delObj,'もう一度で削除');}
 }
+let iMore=false;
 function imageSheet(l){
   if(cropL===l){
     const r=imgRect(l),minK=Math.max(l.w/r.w,l.h/r.h),pct=Math.round(100/minK);
@@ -1688,17 +1696,16 @@ function imageSheet(l){
     $('#cDone',sheetEl).onclick=()=>endCrop();
     return;
   }
-  sheetEl.innerHTML=head('写真',l.locked?'ロック中':'')+`<p class="note">ドラッグで移動。右下の丸で、切り取った形のまま大きさを変えられます。</p>
-  <div class="row"><button class="chip go" id="iCrop" ${l.locked?'disabled':''}>切り取り</button><button class="chip" id="iFrame" aria-pressed="${pr(l.frame)}">コマ枠</button><button class="chip" id="iFlip" aria-pressed="${pr(l.flip)}">左右反転</button><button class="chip" id="iFull">横幅いっぱい</button><button class="chip" id="iRatio">切り取りを元に戻す</button></div>
-  ${rotHTML(l)}
-  ${nudgeHTML()}
-  <div class="row"><button class="chip" id="oDup">${ic('copy')}複製</button><button class="chip danger" id="oDel">${ic('trash')}削除</button></div>`;
-  wireNudge();
+  sheetEl.innerHTML=head('写真',l.locked?'ロック中':'ドラッグで移動・右下の丸で大きさ')+`
+  <div class="row"><button class="chip go" id="iCrop" ${l.locked?'disabled':''}>切り取り</button><button class="chip" id="iFull">横幅いっぱい</button><button class="chip" id="iFlip" aria-pressed="${pr(l.flip)}">左右反転</button><button class="chip" id="oDup">${ic('copy')}複製</button><button class="chip danger" id="oDel">${ic('trash')}削除</button><button class="chip" id="iMoreBtn" aria-pressed="${pr(iMore)}">ほかの操作 ${iMore?'▴':'▾'}</button></div>
+  ${iMore?`<div class="morebox"><div class="row"><button class="chip" id="iFrame" aria-pressed="${pr(l.frame)}">コマ枠</button><button class="chip" id="iRatio">切り取りを元に戻す</button></div>${rotHTML(l)}${nudgeHTML()}</div>`:''}`;
+  $('#iMoreBtn',sheetEl).onclick=()=>{iMore=!iMore;renderSheet();};
+  if(iMore){wireNudge();wireRot(l);
+  $('#iFrame',sheetEl).onclick=()=>objEdit(x=>x.frame=!x.frame);
+  $('#iRatio',sheetEl).onclick=()=>objEdit(x=>{const I=imgPage(x),cx=x.x+x.w/2,cy=x.y+x.h/2,w=I.w,h=I.h;x.x=cx-w/2;x.y=cy-h/2;x.w=w;x.h=h;x.cr={x:0,y:0,w,h};},false);}
   $('#iCrop',sheetEl).onclick=startCrop;
-  $('#iFrame',sheetEl).onclick=()=>objEdit(x=>x.frame=!x.frame);$('#iFlip',sheetEl).onclick=()=>objEdit(x=>x.flip=!x.flip);
+  $('#iFlip',sheetEl).onclick=()=>objEdit(x=>x.flip=!x.flip);
   $('#iFull',sheetEl).onclick=()=>objEdit(x=>{scaleImage(x,PW/x.w);x.x=0;},false);
-  $('#iRatio',sheetEl).onclick=()=>objEdit(x=>{const I=imgPage(x),cx=x.x+x.w/2,cy=x.y+x.h/2,w=I.w,h=I.h;x.x=cx-w/2;x.y=cy-h/2;x.w=w;x.h=h;x.cr={x:0,y:0,w,h};},false);
-  wireRot(l);
   $('#oDup',sheetEl).onclick=dupLayer;twoTap($('#oDel',sheetEl),delLayer,'もう一度で削除');
 }
 /* ================= 帯のたたみ・写真の棚 ================= */
