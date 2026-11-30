@@ -982,23 +982,29 @@ desk.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt
 const tdist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY), tmid=(a,b)=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}), tang=(a,b)=>Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX)*180/Math.PI;
 let penHinted=false;
 desk.addEventListener('touchstart',e=>{
+  /* 触った物が途中で消えても（戻すでページが消えるなど）指を離したのが分かるように、触った物にも聞き耳を立てる */
+  const tg=e.target;if(tg&&!tg._te){tg._te=1;tg.addEventListener('touchend',touchEnd);tg.addEventListener('touchcancel',touchCancel);}
   /* Apple Pencilで描いている間は、手のひらが触れても描くのを止めない */
   if(S&&S.ptype==='pen')return;
   const n=[...e.touches].filter(t=>t.touchType!=='stylus').length;if(n<2)return;if(S)cancelStroke();if(D)objUp(true);
   if(!G)G={t:performance.now(),max:n,moved:false};G.max=Math.max(G.max,n);
+  /* 2本指を置いたまま動かさずにいると、続けてひとつ戻す */
+  clearTimeout(G.hold);if(n===2&&!G.held)G.hold=setTimeout(()=>{if(!G||G.moved||G.max!==2)return;G.held=true;undo();toast('押したままで続けて戻しています',1200);G.rep=setInterval(()=>{if(!G||!hist.length){if(G)clearInterval(G.rep);return;}undo();},350);},650);
   if(n===2&&cur.page){const[a,b]=e.touches;G.d0=tdist(a,b)||1;G.c0=tmid(a,b);G.z0=zoom;G.a0=tang(a,b);G.r0=vrot;G.rotOn=false;G.p=cur.page;G.u=toLocal({clientX:G.c0.x,clientY:G.c0.y},cur.page);}
 },{passive:true});
 desk.addEventListener('touchmove',e=>{
   if(!G||!G.p||e.touches.length!==2)return;e.preventDefault();const[a,b]=e.touches,d=tdist(a,b),c=tmid(a,b),da=normDeg(tang(a,b)-G.a0);
-  if(!G.moved&&(Math.abs(d-G.d0)>14||Math.hypot(c.x-G.c0.x,c.y-G.c0.y)>14||Math.abs(da)>10))G.moved=true;if(!G.moved)return;
+  if(!G.moved&&!G.held&&(Math.abs(d-G.d0)>14||Math.hypot(c.x-G.c0.x,c.y-G.c0.y)>14||Math.abs(da)>10)){G.moved=true;clearTimeout(G.hold);}if(!G.moved)return;
   /* ひねりが大きくなったら回転を始める（拡大だけのときに少しずつ傾かないように） */
   if(!G.rotOn&&Math.abs(da)>14){G.rotOn=true;G.a0=tang(a,b);G.r0=vrot;}
   zoom=clamp(G.z0*d/G.d0,ZMIN,ZMAX);
   if(G.rotOn){let r=normDeg(G.r0+normDeg(tang(a,b)-G.a0));const near=Math.round(r/90)*90;if(Math.abs(r-near)<5)r=near;vrot=normDeg(r)===-180?180:normDeg(r);}
   applyZoom();const q=pageXY(G.p,G.u);desk.scrollLeft+=q.x-c.x;desk.scrollTop+=q.y-c.y;
 },{passive:false});
-const touchEnd=e=>{if(!G||e.touches.length)return;if(!G.moved&&performance.now()-G.t<380){if(G.max===2){undo();toast('ひとつ戻しました（2本指タップ）',1400);}else if(G.max>=3){redo();toast('やり直しました（3本指タップ）',1400);}}G=null;};
-desk.addEventListener('touchend',touchEnd);desk.addEventListener('touchcancel',e=>{if(!e.touches.length)G=null;});
+const touchEnd=e=>{if(G&&e.touches.length<2){clearTimeout(G.hold);clearInterval(G.rep);}if(!G||e.touches.length)return;if(G.held){G=null;return;}if(!G.moved&&performance.now()-G.t<380){if(G.max===2){undo();toast('ひとつ戻しました（2本指タップ）',1400);}else if(G.max>=3){redo();toast('やり直しました（3本指タップ）',1400);}}G=null;};
+/* 指を離したときは画面全体で受ける（戻すでページが消えても取りこぼさない） */
+function touchCancel(e){if(G&&e.touches.length<2){clearTimeout(G.hold);clearInterval(G.rep);}if(!e.touches.length)G=null;}
+addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchCancel);
 
 /* ================= 道具 ================= */
 function setTool(t){
