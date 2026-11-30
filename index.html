@@ -185,6 +185,7 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
 #ghost{position:fixed;left:0;top:0;width:84px;height:84px;object-fit:cover;border-radius:10px;pointer-events:none;z-index:50;opacity:.85;box-shadow:0 8px 24px rgb(0 0 0 / .3);outline:3px solid var(--muted)}
 #ghost.ok{outline-color:var(--accent)}
 #toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;background:var(--fg);color:var(--surface);font-size:13px;padding:8px 14px;border-radius:999px;max-width:calc(100% - 32px);text-align:center;box-shadow:0 6px 20px rgb(0 0 0 / .2)}
+.phsz{margin:-4px 0 0}.phsz b.ok{color:#2f8a57}.phsz b.mid{color:#b7791f}.phsz b.low{color:#d6332a}
 #phv{position:fixed;inset:0;z-index:58;background:#2a2b30;display:grid;grid-template-rows:auto 1fr;color:#fff}
 #phv .phead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top,0px)) 16px 8px}
 #phv .phead b{font-size:15px;margin-right:auto}
@@ -1435,7 +1436,7 @@ async function deliverAll(items){
   showOut(items);
 }
 function showOut(items){
-  const standalone=!window.claude,files=items.map(it=>new File([it.blob],it.name,{type:'image/png'})),box=$('#outImgs'),links=$('#outLinks');
+  const standalone=!window.claude,files=items.map(it=>new File([it.blob],it.name,{type:it.type||'image/png'})),box=$('#outImgs'),links=$('#outLinks');
   box.innerHTML='';links.innerHTML='';
   items.forEach((it,i)=>{const u=URL.createObjectURL(it.blob),im=new Image();im.src=u;im.alt=it.name;box.appendChild(im);
     if(standalone){const a=document.createElement('a');a.className='chip';a.href=u;a.download=it.name;a.textContent=items.length>1?`${i+1}枚目を保存`:'ファイルに保存';links.appendChild(a);}});
@@ -1450,6 +1451,13 @@ async function exportPages(mode){
   if(mode==='one'){const i=work.pages.indexOf(cur.page)+1;await add(renderPage(cur.page,1.5),`${t}_${i}.png`);}
   else if(mode==='long'){const k=Math.min(1.5,Math.sqrt(16e6/(PW*PH*n)),16000/(PH*n)),ph=Math.round(PH*k),c=newCanvas(PW*k,ph*n),g=c.getContext('2d');
     work.pages.forEach((p,i)=>g.drawImage(renderPage(p,k),0,ph*i));await add(c,`${t}_全${n}ページ.png`);}
+  else if(mode==='toon'){
+    /* 投稿用：横800px・縦1280pxごとに切った画像（JPG）。WEBTOON CANVAS などの「1枚 横800×縦1280まで」に合わせる */
+    const H=1280,tot=PH*n,cnt=Math.ceil(tot/H);
+    for(let j=0;j<cnt;j++){const y0=j*H,h=Math.min(H,tot-y0),c=newCanvas(PW,h),g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,PW,h);
+      for(let i=Math.floor(y0/PH);i<n&&i*PH<y0+h;i++)g.drawImage(renderPage(work.pages[i],1),0,i*PH-y0);
+      items.push({blob:await canvasBlob(c,'image/jpeg',.92),name:`${t}_${String(j+1).padStart(2,'0')}.jpg`,type:'image/jpeg'});}
+  }
   else for(let i=0;i<n;i++)await add(renderPage(work.pages[i],1.5),`${t}_${i+1}.png`);
   $('#toast').hidden=true;await deliverAll(items);
 }
@@ -1529,6 +1537,9 @@ function wireRot(l){
   wireChips('rot',v=>objEdit(x=>{const d=+v;x.rot=d===0?0:((((x.rot||0)+d)+540)%360)-180;}));
 }
 let textMore=null; /* 文字の設定で開いている引き出し */
+/* スマホ（幅390）で見たときの文字の大きさの目安（仮：14以上＝読みやすい、11〜13＝やや小さめ、11未満＝小さい） */
+function phoneSizeNote(v){const n=Math.round(v*390/PW);const [t,c]=n>=14?['読みやすい大きさ','ok']:n>=11?['やや小さめ','mid']:['スマホでは読みにくいかも','low'];
+  return `スマホで見ると約${n}px：<b class="${c}">${t}</b>`;}
 function textSheet(l){
   const FN=FONTS[l.font]||FONTS[0],canMove=cur.layer.type==='talk'||cur.layer.type==='text';
   const MORE=[['font','フォント：'+FN.name],['style','縦書き・フチ'],['color','色'],['rot','回転'],...(canMove?[['page','ページ移動']]:[]),['edit','複製・削除']];
@@ -1543,6 +1554,7 @@ function textSheet(l){
   };
   sheetEl.innerHTML=head('文字',l.locked?'ロック中':'')+`<textarea id="oText" rows="2" aria-label="文字の内容"></textarea>
   ${slider('oSize','文字の大きさ',6,260,1,textLayout(l).s,v=>v+'px')}
+  <p class="note phsz" id="oPhone">${phoneSizeNote(textLayout(l).s)}</p>
   ${l.bw>0?`<div class="row"><span class="lbl">合わせる</span><button class="chip" id="oFit">文字を吹き出しにぴったり</button><button class="chip" id="oUnfix">吹き出しを文字に合わせる</button></div>`:''}
   <div class="row"><span class="lbl">吹き出し</span>${chips('bub',BUBBLES,l.bubble)}</div>
   <div class="row"><span class="lbl">しっぽ</span>${TAILS.map(([v,n])=>`<button class="chip" data-tail="${v}" aria-pressed="${pr(v===(l.tail||'none'))}" ${l.bubble==='none'?'disabled':''}>${n}</button>`).join('')}</div>
@@ -1550,7 +1562,7 @@ function textSheet(l){
   ${textMore?`<div class="morebox">${panel[textMore]()}</div>`:''}`;
   const ta=$('#oText',sheetEl);ta.value=l.text;ta.addEventListener('focus',()=>pushStruct(cur.page),{once:true});
   ta.oninput=()=>{l.text=ta.value;l.name=(ta.value.split('\n')[0]||'文字').slice(0,12);paintLayer(cur.layer);updSel();markDirty();};
-  wireSlider('oSize',v=>v+'px',v=>{l.size=v;if(l.bw>0)l.fs=true;paintLayer(cur.layer);updSel();markDirty();},()=>pushStruct(cur.page));
+  wireSlider('oSize',v=>v+'px',v=>{l.size=v;$('#oPhone',sheetEl).innerHTML=phoneSizeNote(v);if(l.bw>0)l.fs=true;paintLayer(cur.layer);updSel();markDirty();},()=>pushStruct(cur.page));
   if(l.bw>0){$('#oFit',sheetEl).onclick=()=>objEdit(x=>{x.fs=false;x.size=textLayout(x).s;x.fs=true;});
     $('#oUnfix',sheetEl).onclick=()=>objEdit(x=>{x.size=textLayout(x).s;x.bw=0;x.bh=0;x.fs=false;});}
   wireChips('bub',v=>objEdit(x=>x.bubble=v));wireChips('tail',v=>objEdit(x=>x.tail=v));
@@ -1728,7 +1740,8 @@ function photoSheet(){
 }
 function exportSheet(){
   const n=work.pages.indexOf(cur.page)+1;
-  sheetEl.innerHTML=head('書き出し','PNG画像で保存')+`<div class="row"><button class="chip go" data-ex="one">${n}ページ目だけ</button><button class="chip" data-ex="long">全ページを縦につなげて1枚</button><button class="chip" data-ex="each">全ページを1枚ずつ</button></div>
+  sheetEl.innerHTML=head('書き出し','画像で保存')+`<div class="row"><button class="chip go" data-ex="one">${n}ページ目だけ</button><button class="chip" data-ex="long">全ページを縦につなげて1枚</button><button class="chip" data-ex="each">全ページを1枚ずつ</button></div>
+  <div class="row"><button class="chip" data-ex="toon">投稿用に切り分け（横800×縦1280ごと・JPG）</button></div>
   <p class="note">保存するときに確認が出ます。「1枚ずつ」はページの数だけ確認が出ます。作品そのものは自動で保存されているので、書き出しは投稿用の画像を作るときだけで大丈夫です。</p>
   <div class="row"><button class="chip" id="exPhone">${ic('phone')}書き出す前に、スマホで読んでみる</button></div>`;
   wireChips('ex',m=>exportPages(m));
