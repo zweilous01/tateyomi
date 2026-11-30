@@ -108,7 +108,7 @@ a.chip{color:var(--fg);text-decoration:none}
 
 #sheet .row.more .chip{font-size:12px}
 #sheet .morebox{display:grid;gap:9px;padding:9px 10px;border-radius:12px;background:var(--chip)}
-#sheet{max-height:46%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);padding-block:8px 12px;display:grid;gap:9px;align-content:start}
+#sheet{max-height:36%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);padding-block:8px 12px;display:grid;gap:9px;align-content:start}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;letter-spacing:.04em}
 .shead small{font-weight:400;color:var(--muted);margin-left:6px;letter-spacing:0;font-size:12px}
 .tbar{display:flex;gap:2px;overflow-x:auto;padding-block:4px 5px;background:var(--surface);border-top:1px solid var(--line)}
@@ -262,7 +262,8 @@ body.rail-open #desk{padding-right:calc(max(16px,env(safe-area-inset-right,0px))
 .lkoma .kc{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .lkoma .khit{position:absolute;left:0;top:0;width:800px;height:1130px;overflow:visible;pointer-events:none}
 .lkoma .khit polygon{fill:none;stroke:transparent;stroke-linejoin:round;pointer-events:none}
-body.t-move .lkoma .khit polygon{pointer-events:stroke;cursor:move;touch-action:none}
+body.t-move .lkoma .khit polygon{pointer-events:stroke;cursor:pointer;touch-action:pan-x pan-y}
+body.t-move .lkoma .khit polygon.sel{cursor:move;touch-action:none}
 body.t-move .ly.locked .khit polygon{pointer-events:none}
 #kcorn{position:absolute;left:0;top:0;width:800px;height:1130px;pointer-events:none}
 #kcorn svg{position:absolute;left:0;top:0;width:800px;height:1130px;overflow:visible}
@@ -934,10 +935,13 @@ function paintLayer(l){
     have.forEach(c=>c.remove());}
   if(l.type==='koma'){const c=$('.kc',n),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);drawKoma(g,l,DR);
     /* コマごとに、線の上につかむ所（太い透明な線）を置く。ななめの線でもつかめる */
-    const sv=$('.khit',n);sv.style.strokeWidth=(26/Math.max(scale,.05))+'px';
+    const sv=$('.khit',n);sv.style.strokeWidth=(20/Math.max(scale,.05))+'px';
     const have=new Map([...sv.children].map(h=>[h._id,h]));
     l.panels.forEach(r=>{let h=have.get(r.id);if(!h){h=document.createElementNS(SVGNS,'polygon');h._id=r.id;
-        h.addEventListener('pointerdown',e=>{const it=l.panels.find(x=>x.id===h._id);if(it)objDown(e,l._p||cur.page,l,it);});}
+        /* 選んでいないコマの線は、さわってもつかまない（スクロールできる）。タップで選び、選んだコマだけ動かせる（押し間違い防止） */
+        h.addEventListener('pointerdown',e=>{const it=l.panels.find(x=>x.id===h._id);if(it&&objSel&&selObj()===it)objDown(e,l._p||cur.page,l,it);});
+        h.addEventListener('click',e=>{const it=l.panels.find(x=>x.id===h._id);if(!it||tool!=='move'||l.locked||(objSel&&selObj()===it))return;e.stopPropagation();selectOnly(l._p||cur.page,l,it);});}
+      h.classList.toggle('sel',!!(objSel&&cur.layer===l&&cur.item===r));
       have.delete(r.id);sv.appendChild(h);h.setAttribute('points',panelPts(r).map(q=>q.x+','+q.y).join(' '));});
     have.forEach(h=>h.remove());}
 }
@@ -1205,6 +1209,7 @@ function setColor(c){brush.color=c;if(!PALETTE.includes(c)){recent=[c,...recent.
 /* ================= 写真・文字オブジェクト ================= */
 function updSel(){
   railSoon();
+  if(cur.page)$$('.khit polygon',cur.page._in).forEach(h=>{const ly=work&&cur.page.layers.find(x=>x.type==='koma'&&x._node&&x._node.contains(h));h.classList.toggle('sel',!!(ly&&objSel&&cur.layer===ly&&cur.item&&cur.item.id===h._id));});
   const ly=cur.layer,l=selObj(),show=work&&tool==='move'&&objSel&&l&&(l.type==='image'||l.type==='text'||l.type==='panel')&&cur.page&&cur.page.layers.includes(ly)&&ly.visible;
   if(cropL&&(!show||cropL!==l))endCrop(false);
   const corner=show&&l.type==='panel'&&kCorner;if(!corner)kcorn.remove();
@@ -1213,6 +1218,7 @@ function updSel(){
   selbox.classList.toggle('crop',cropL===l);selbox.classList.toggle('box',l.type==='text');selbox.classList.toggle('kbox',l.type==='panel');
   const b=objBounds(l);cur.page._in.appendChild(selbox);Object.assign(selbox.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px',transform:l.rot?`rotate(${l.rot}deg)`:''});selbox.classList.toggle('locked',!!ly.locked);
 }
+function selectOnly(p,l,item){if((item||l)!==selObj())kCorner=false;setCurPage(p);cur.layer=l;cur.item=item||null;objSel=true;updSel();if(sheet!=='photos')sheet='tool';renderSheet();requestAnimationFrame(()=>requestAnimationFrame(keepSelVisible));}
 function objDown(e,p,l,item){
   if(tool!=='move'||l.locked||G)return;e.stopPropagation();e.preventDefault();
   if((item||l)!==selObj())kCorner=false;
@@ -1372,7 +1378,7 @@ function addKomaLayer(p,panels,msg){const l=mkLayer('koma',{name:'コマ枠',lw:
   let k=i-1;while(k>=0&&p.layers[k].type!=='raster')k--;cur.layer=k>=0?p.layers[k]:l;
   objSel=false;syncLayers(p);updSel();markDirty();toast(msg);return l;}
 function genKoma(rows){const p=cur.page;if(!p)return;
-  addKomaLayer(p,komaRects(rows).map(r=>({id:uid(),type:'panel',x:r.x,y:r.y,w:r.w,h:r.h})),'コマ枠を追加しました。線をつかむと動かせます');}
+  addKomaLayer(p,komaRects(rows).map(r=>({id:uid(),type:'panel',x:r.x,y:r.y,w:r.w,h:r.h})),'コマ枠を追加しました。線をタップすると選べます');}
 /* 部品 コマ追加：今のページのコマ枠に1つ足す（なければコマ枠ごと作る） */
 function addPanel(){const p=cur.page;if(!p)return;const c=viewCenterOf(p),w=320,h=260;
   const r={id:uid(),type:'panel',x:Math.round(clamp(c.x-w/2,0,PW-w)),y:Math.round(clamp(c.y-h/2,0,PH-h)),w,h};
@@ -1417,10 +1423,13 @@ function splitPanel(dir,lean=0){const o=selObj();if(!o||o.type!=='panel')return;
   o.pts=P1.map(v=>({...v}));n.pts=P2.map(v=>({...v}));fitBox(o);fitBox(n);normalizePanel(o);normalizePanel(n);
   ly.panels.push(n);paintLayer(ly);updSel();markDirty();renderSheet();}
 function komaLayerEdit(fn){const ly=cur.layer;if(!ly||ly.type!=='koma')return;pushStruct(cur.page);fn(ly);paintLayer(ly);updSel();markDirty();renderSheet();}
+let kMore=false;
 function panelSheet(o){const ly=cur.layer;
-  sheetEl.innerHTML=head('コマ',ly.locked?'ロック中':'')+`<p class="note">${kCorner?'オレンジの丸で角を1つずつ動かせます（台形・ななめ）。線をつかむと移動。':'コマの線をつかんで移動、四隅・四辺の白いつまみで大きさを変えます。コマの中は、下の写真や絵をそのままさわれます。'}</p>
-  <div class="row"><span class="lbl">比率</span>${chips('kr',[['3:7','3:7'],['4:6','4:6'],['5:5','5:5'],['6:4','6:4'],['7:3','7:3']],komaRatio.join(':'))}</div>
-  <div class="row"><span class="lbl">分ける</span><button class="chip go" id="kSplitH">左右に2つ（右:左）</button><button class="chip go" id="kSplitV">上下に2つ（上:下）</button></div>
+  sheetEl.innerHTML=head('コマ',ly.locked?'ロック中':(kCorner?'オレンジの丸で角を動かす':'線をつかんで移動・白いつまみで大きさ'))+`
+  <div class="row"><button class="chip go" id="kSplitH">左右に2つ</button><button class="chip go" id="kSplitV">上下に2つ</button><span class="lbl" style="margin-left:6px">比率</span>${chips('kr',[['3:7','3:7'],['4:6','4:6'],['5:5','5:5'],['6:4','6:4'],['7:3','7:3']],komaRatio.join(':'))}</div>
+  <div class="row"><button class="chip" id="oDup">${ic('copy')}複製</button><button class="chip danger" id="oDel">${ic('trash')}削除</button><button class="chip" id="kAdd">${ic('plus')}コマを追加</button><button class="chip" id="kMoreBtn" aria-pressed="${pr(kMore)}">ほかの操作 ${kMore?'▴':'▾'}</button></div>
+  ${kMore?`<div class="morebox">
+  <p class="note" style="margin:0">比率は 左右＝右:左、上下＝上:下 です。</p>
   <div class="row"><span class="lbl">ななめ</span><button class="chip" data-ks="h1">左右に ／</button><button class="chip" data-ks="h-1">左右に ＼</button><button class="chip" data-ks="v1">上下に ／</button><button class="chip" data-ks="v-1">上下に ＼</button></div>
   <div class="row"><span class="lbl">形</span><button class="chip" id="kCorner" aria-pressed="${pr(kCorner)}">角を動かす</button><button class="chip" id="kRect" ${o.pts?'':'disabled'}>四角に戻す</button></div>
   <div class="row"><span class="lbl">広げる</span><button class="chip" id="kWide">横幅いっぱい（余白あり）</button><button class="chip" id="kBleed">左右を裁ち切り</button></div>
@@ -1429,18 +1438,19 @@ function panelSheet(o){const ly=cur.layer;
   <div class="sub">このページのコマ枠ぜんぶ</div>
   ${slider('kLw','線の太さ',1,14,1,ly.lw||5,v=>v+'px')}
   <div class="row"><button class="chip" id="kMask" aria-pressed="${pr(ly.mask!==false)}">コマの外を用紙の色で隠す</button></div>
-  <div class="row"><button class="chip" id="kAdd">${ic('plus')}コマを追加</button><button class="chip" id="oDup">${ic('copy')}複製</button><button class="chip danger" id="oDel">${ic('trash')}削除</button></div>`;
+  </div>`:''}`;
+  $('#kMoreBtn',sheetEl).onclick=()=>{kMore=!kMore;renderSheet();};
   wireNudge();
   wireChips('kr',v=>{komaRatio=v.split(':').map(Number);renderSheet();});
   $('#kSplitH',sheetEl).onclick=()=>splitPanel('h');$('#kSplitV',sheetEl).onclick=()=>splitPanel('v');
-  wireChips('ks',v=>splitPanel(v[0],+v.slice(1)));
+  if(kMore){wireChips('ks',v=>splitPanel(v[0],+v.slice(1)));
   $('#kCorner',sheetEl).onclick=()=>{kCorner=!kCorner;updSel();renderSheet();};
   $('#kRect',sheetEl).onclick=()=>objEdit(x=>{fitBox(x);delete x.pts;});
   $('#kWide',sheetEl).onclick=()=>objEdit(x=>setPanelBox(x,KM,x.y,PW-2*KM,x.h));
   $('#kBleed',sheetEl).onclick=()=>objEdit(x=>setPanelBox(x,-10,x.y,PW+20,x.h));
   $('#kSnap',sheetEl).onclick=()=>{komaSnap=!komaSnap;renderSheet();};
   wireSlider('kLw',v=>v+'px',v=>{ly.lw=v;komaSoon(ly);markDirty();},()=>pushStruct(cur.page));
-  $('#kMask',sheetEl).onclick=()=>komaLayerEdit(x=>x.mask=x.mask===false);
+  $('#kMask',sheetEl).onclick=()=>komaLayerEdit(x=>x.mask=x.mask===false);}
   $('#kAdd',sheetEl).onclick=addPanel;
   $('#oDup',sheetEl).onclick=dupObj;twoTap($('#oDel',sheetEl),delObj,'もう一度で削除');
 }
@@ -1576,7 +1586,7 @@ function toolSheet(){
     const l=cur.layer;
     {const o=selObj();if(objSel&&o&&o.type==='text')return textSheet(o);if(objSel&&o&&o.type==='panel')return panelSheet(o);}
     if(objSel&&l&&l.type==='image')return imageSheet(l);
-    sheetEl.innerHTML=head('移動')+`<p class="note">写真や文字をタップすると選べます。ドラッグで移動、右下の丸で大きさを変えます。コマは線の上をタップすると選べます。<br>2本指タップでひとつ戻す（置いたままで続けて戻す）、3本指タップでやり直し。2本指でスクロール・拡大（最大1200%）、2本指をひねると画面を回転できます（右下の↻ボタンで元に戻す）。</p>`;return;
+    sheetEl.innerHTML=head('移動')+`<p class="note">写真や文字をタップすると選べます。ドラッグで移動、右下の丸で大きさを変えます。コマは線の上をタップすると選べて、選んだあとに線をつかむと動かせます。<br>2本指タップでひとつ戻す（置いたままで続けて戻す）、3本指タップでやり直し。2本指でスクロール・拡大（最大1200%）、2本指をひねると画面を回転できます（右下の↻ボタンで元に戻す）。</p>`;return;
   }
   if(tool==='eye'){sheetEl.innerHTML=head('スポイト')+`<p class="note">ページをタップすると、その場所の色をペンの色にします。</p>`;return;}
   if(tool==='lasso'){
@@ -1804,9 +1814,9 @@ function materialSheet(){
   <div class="row"><button class="chip go" id="kAdd1">${ic('plus')}コマを1つ追加</button></div>
   <div class="sub">セリフ</div><div class="row"><button class="chip" id="toScript">${ic('text')}台本からまとめて吹き出しを作る（仮）</button></div>
   <div class="sub">効果線</div><div class="row"><button class="chip" data-fx="focus1">集中線（弱）</button><button class="chip" data-fx="focus2">集中線（強）</button><button class="chip" data-fx="speed">スピード線</button></div>
-  <p class="note">コマ枠は絵や写真より上・セリフより下に入り、コマの外を用紙の色で隠します（はみ出し防止）。「移動」の道具でコマの線をつかむと、動かす・大きさを変える・分ける・消すができます。<br>追加した線は普通の絵レイヤーなので、塗りつぶしの境目にも使えます。</p>`;
-  wireChips('koma',k=>genKoma(KOMA.find(x=>x[0]===k)[2]));
-  wireChips('wkoma',k=>{const p=cur.page;if(!p)return;addKomaLayer(p,WKOMA.find(x=>x[0]===k)[2].map(([x,y,w,h])=>({id:uid(),type:'panel',x,y,w,h})),'縦読み向けのコマ枠を追加しました。線をつかむと動かせます');});$('#kAdd1',sheetEl).onclick=addPanel;
+  <p class="note">コマ枠は絵や写真より上・セリフより下に入り、コマの外を用紙の色で隠します（はみ出し防止）。「移動」の道具でコマの線をタップして選ぶと、動かす・大きさを変える・分ける・消すができます。<br>追加した線は普通の絵レイヤーなので、塗りつぶしの境目にも使えます。</p>`;
+  wireChips('koma',k=>{genKoma(KOMA.find(x=>x[0]===k)[2]);sheet=null;renderSheet();});
+  wireChips('wkoma',k=>{const p=cur.page;if(!p)return;addKomaLayer(p,WKOMA.find(x=>x[0]===k)[2].map(([x,y,w,h])=>({id:uid(),type:'panel',x,y,w,h})),'縦読み向けのコマ枠を追加しました。線をタップすると選べます');sheet=null;renderSheet();});$('#kAdd1',sheetEl).onclick=addPanel;
   wireChips('fx',v=>v==='speed'?genSpeed():genFocus(v==='focus2'));
   $('#toScript',sheetEl).onclick=()=>{sheet='script';renderSheet();};
 }
