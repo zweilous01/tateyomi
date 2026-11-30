@@ -1239,9 +1239,12 @@ function alignSnap(l){
   if(gx!==undefined)X.style.left=gx+'px';if(gy!==undefined)Y.style.top=gy+'px';
   X.classList.toggle('mid',gx===PW/2);Y.classList.toggle('mid',gy===PH/2);
 }
+/* タップで選んだ物が下の設定の窓に隠れたら、見える所まで画面を少しずらす */
+function keepSelVisible(){if(D||!objSel||!selbox.parentNode)return;const r=selbox.getBoundingClientRect(),d=desk.getBoundingClientRect();
+  if(r.bottom<=d.bottom-8||r.height<=0)return;const dy=Math.min(r.bottom-d.bottom+24,Math.max(0,r.top-d.top-24));if(dy>4)desk.scrollBy({top:dy,behavior:'smooth'});}
 function objUp(cancel,ev){
   const d=D;D=null;aguide.remove();if(d.tp)d.tp._sec.classList.remove('droptgt');if(d.l.type==='panel'){komaFlush();if(d.l.pts&&d.moved)normalizePanel(d.l);paintLayer(d.ly);}
-  if(!d.moved){const e=hist.pop();updUndo();return;}
+  if(!d.moved){const e=hist.pop();updUndo();requestAnimationFrame(()=>requestAnimationFrame(keepSelVisible));return;}
   if(cancel){const e=hist.pop();if(e)applyEntry(e);updUndo();updSel();return;}
   /* 別のページの上で離したら、そのページへ移す（離した場所に置く） */
   if(d.tp&&d.l.type==='text'&&ev){const to=d.tp,q=toLocal(ev,to),pre=hist.pop();
