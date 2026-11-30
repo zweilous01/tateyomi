@@ -168,7 +168,9 @@ input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
 .gtools{display:flex;gap:8px;align-items:center}
 #pwDlg{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgb(0 0 0 / .35);padding:16px}
 #pwDlg[hidden]{display:none}
-#pwDlg .box{width:min(360px,100%);background:var(--panel,#fff);border-radius:16px;padding:18px;display:grid;gap:10px;box-shadow:0 12px 40px rgb(0 0 0 / .25)}
+#bkDlg{position:fixed;inset:0;z-index:65;background:rgb(0 0 0 / .45);display:grid;place-items:center;padding:16px}
+#bkDlg[hidden]{display:none}
+#bkDlg .box,#pwDlg .box{width:min(360px,100%);background:var(--panel,#fff);border-radius:16px;padding:18px;display:grid;gap:10px;box-shadow:0 12px 40px rgb(0 0 0 / .25)}
 #pwDlg h3{margin:0;font-size:16px}
 #pwDlg input{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box}
 #pwDlg .err{color:#d33;font-size:12px;min-height:1em;margin:0}
@@ -328,6 +330,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
 <input type="file" id="bkFile" accept=".json,application/json,.tateyomi" hidden>
 <img id="ghost" alt="" hidden>
 <div id="toast" role="status" hidden></div>
+<div id="bkDlg" hidden><div class="box"><h3>作品をファイルに保存</h3><p class="note" id="bkMsg" style="margin:0"></p><div class="row"><button type="button" class="chip" id="bkNo" style="margin-left:auto">やめる</button><button type="button" class="chip go" id="bkGo">保存する</button></div></div></div>
 <div id="phv" hidden><div class="phead"><b>スマホで読んでみる</b><button class="chip" data-pw="375">小さいスマホ</button><button class="chip" data-pw="390">ふつう</button><button class="chip" data-pw="430">大きいスマホ</button><button class="chip" id="phLines" aria-pressed="false">ページの区切り</button><button class="chip go" id="phClose">閉じる</button></div><div class="pscroll"><div class="pcol"></div><p class="pnote">スマホと同じ幅で、全ページを縦につなげて表示しています。目を細めずに文字が読めるか、コマの間（ま）がちょうどよいかを確かめてください。</p></div></div>
 <div id="out" hidden>
   <div class="outbox">
@@ -786,11 +789,15 @@ async function dupWork(d){
 }
 /* ===== バックアップ：作品を1つのファイル（中身はJSON）にして保存・読み込み。読み込みは新しい作品として足すだけで、今の作品は変えない ===== */
 const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(b);});
-async function saveFile(blob,name){
-  const f=new File([blob],name,{type:blob.type||'application/octet-stream'});
-  let ok=false;try{ok=!!(navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){}
-  if(ok){try{await navigator.share({files:[f]});return true;}catch(e){if(e&&e.name==='AbortError')return false;}}
-  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true;
+/* ファイルができたら確認の窓を出し、そのボタンを押したときに共有シートを開く（iPadは「押した直後」でないと共有できないため） */
+function bkAsk(blob,name,miss,onDone){
+  const dl=$('#bkDlg'),f=new File([blob],name,{type:'application/json'});let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[f]}));}catch(e){}
+  $('#bkMsg').textContent=(miss?`注意：絵や写真のうち${miss}枚を入れられませんでした。`:'')+(canShare?'「保存する」を押して、出てきた画面で「\"ファイル\"に保存」を選んでください。':'「保存する」を押すとファイルとしてダウンロードします。')+`（${Math.max(.1,blob.size/1024/1024).toFixed(1)}MBくらい）`;
+  dl.hidden=false;const close=()=>{dl.hidden=true;$('#bkGo').onclick=$('#bkNo').onclick=null;};
+  $('#bkNo').onclick=close;
+  $('#bkGo').onclick=async()=>{
+    if(canShare){try{await navigator.share({files:[f]});close();toast('保存しました',2500);onDone();}catch(e){if(e&&e.name==='AbortError'){close();return;}toast('保存の画面を開けませんでした：'+(e&&e.name||'エラー'),3500);}return;}
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);close();onDone();};
 }
 function bkGet(){try{return JSON.parse(localStorage.getItem('tateyomi.bk')||'{}');}catch(e){return{};}}
 function bkSet(id){try{const m=bkGet();m[id]=Date.now();localStorage.setItem('tateyomi.bk',JSON.stringify(m));}catch(e){}}
@@ -800,12 +807,13 @@ async function backupWork(d){
   toast('ファイルを作っています…',30000);
   try{const doc=await Store.getDoc('works',d.id);if(!doc)throw new Error('見つかりません');
     const keys=new Set();(doc.pages||[]).forEach(p=>(p.layers||[]).forEach(l=>{if((l.type==='raster'||l.type==='image')&&l.key)keys.add(l.key);}));if(doc.thumb)keys.add(doc.thumb);
-    const blobs={};for(const k of keys){try{const b=await Store.getBlob(k);if(b)blobs[k]=await blobToData(b);}catch(e){}}
+    const blobs={};let miss=0;for(const k of keys){try{const b=await Store.getBlob(k);if(b)blobs[k]=await blobToData(b);else miss++;}catch(e){miss++;}}
     const {id:_,...rest}=doc;
     const out={app:'tateyomi',kind:'work',v:1,savedAt:Date.now(),doc:rest,blobs};
     const dt=new Date(),stamp=`${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}`;
     $('#toast').hidden=true;
-    if(await saveFile(new Blob([JSON.stringify(out)],{type:'application/json'}),`${safeName(doc.title||'無題の漫画')}_${stamp}.tateyomi.json`)){bkSet(d.id);toast('ファイルにしました。「ファイル」アプリなどに保存してください',3500);if(!$('#gallery').hidden)showGallery();}
+    const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),name=`${safeName(doc.title||'無題の漫画')}_${stamp}.tateyomi.json`;
+    bkAsk(blob,name,miss,()=>{if(!miss)bkSet(d.id);if(!$('#gallery').hidden)showGallery();});
   }catch(e){toast('ファイルにできませんでした：'+((e&&e.message)||'エラー'),4000);}
 }
 async function restoreWork(file){
@@ -814,8 +822,10 @@ async function restoreWork(file){
     if(!o||o.app!=='tateyomi'||o.kind!=='work'||!o.doc||!Array.isArray(o.doc.pages))throw new Error('この漫画工房のファイルではありません');
     const doc=JSON.parse(JSON.stringify(o.doc)),map=new Map();
     const put=async k=>{if(!k)return null;if(map.has(k))return map.get(k);const u=o.blobs&&o.blobs[k];if(!u){map.set(k,null);return null;}
+      if(typeof u!=='string'||!u.startsWith('data:image/')){map.set(k,null);return null;}
       const b=await (await fetch(u)).blob();const nk=await Store.putBlob(b);map.set(k,nk);return nk;};
-    for(const p of doc.pages){p.id=p.id||uid();for(const l of p.layers||[])if((l.type==='raster'||l.type==='image')&&l.key)l.key=await put(l.key);}
+    doc.pages=doc.pages.filter(p=>p&&typeof p==='object');if(!doc.pages.length)throw new Error('ページがありません');
+    for(const p of doc.pages){p.id=p.id||uid();p.bg=p.bg||'#ffffff';p.layers=Array.isArray(p.layers)?p.layers.filter(l=>l&&typeof l==='object'):[];for(const l of p.layers)if((l.type==='raster'||l.type==='image')&&l.key)l.key=await put(l.key);}
     doc.thumb=await put(doc.thumb);doc.title=(doc.title||'無題の漫画');doc.hidden=false;doc.updatedAt=Date.now();doc.pageCount=doc.pages.length;
     await Store.setDoc('works',uid(),doc);toast('読み込みました：'+doc.title,3000);
   }catch(e){toast('読み込めませんでした：'+((e&&e.message)||'エラー'),4500);}
@@ -880,7 +890,9 @@ function buildPage(p){
   const inn=p._in;
   inn.addEventListener('pointerdown',e=>{
     /* 指でスクロール中にペンが来たら、ペンを優先する */
-    if(S&&S.kind==='pan'&&e.pointerType==='pen'&&e.pointerId!==S.pid)S=null;
+    if(e.pointerType==='pen'){
+      if(G){stopHold();G=null;}
+      if(S&&e.pointerId!==S.pid&&(S.kind==='pan'||S.ptype==='touch'))cancelStroke();}
     if(G||(S&&e.pointerId!==S.pid))return;setCurPage(p);if(tool==='move'||e.button>0)return;
     /* 「ペンだけで描く」：指は描かずにスクロールだけ（塗りつぶし・スポイト・切り取り中の移動は指でもできる） */
     if(UI.penOnly&&e.pointerType==='touch'&&tool!=='fill'&&tool!=='eye'&&!(tool==='lasso'&&FLOAT)){
@@ -990,20 +1002,27 @@ $('#rotVal').onclick=()=>{setRot(0);toast('回転を戻しました',1200);};
 addEventListener('resize',applyZoom);
 desk.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY*.002),e.clientX,e.clientY);},{passive:false});
 const tdist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY), tmid=(a,b)=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}), tang=(a,b)=>Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX)*180/Math.PI;
-let penHinted=false;
+let penHinted=false,touch1T=0;
+function stopHold(){if(G){clearTimeout(G.hold);clearInterval(G.rep);}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopHold();G=null;}});
 desk.addEventListener('touchstart',e=>{
   /* 触った物が途中で消えても（戻すでページが消えるなど）指を離したのが分かるように、触った物にも聞き耳を立てる */
   const tg=e.target;if(tg&&!tg._te){tg._te=1;tg.addEventListener('touchend',touchEnd);tg.addEventListener('touchcancel',touchCancel);}
   /* Apple Pencilで描いている間は、手のひらが触れても描くのを止めない */
   if(S&&S.ptype==='pen')return;
-  const n=[...e.touches].filter(t=>t.touchType!=='stylus').length;if(n<2)return;if(S)cancelStroke();if(D)objUp(true);
+  const n=[...e.touches].filter(t=>t.touchType!=='stylus').length;if(n<2){touch1T=performance.now();return;}if(S)cancelStroke();if(D)objUp(true);
   if(!G)G={t:performance.now(),max:n,moved:false};G.max=Math.max(G.max,n);
   /* 2本指を置いたまま動かさずにいると、続けてひとつ戻す */
-  clearTimeout(G.hold);if(n===2&&!G.held)G.hold=setTimeout(()=>{if(!G||G.moved||G.max!==2)return;G.held=true;undo();toast('押したままで続けて戻しています',1200);G.rep=setInterval(()=>{if(!G||!hist.length){if(G)clearInterval(G.rep);return;}undo();},350);},650);
+  /* 手のひら（大きく触れる）・「ペンだけで描く」中・2本目が遅れて触れたときは使わない */
+  clearTimeout(G.hold);
+  const big=[...e.touches].some(t=>(t.radiusX||0)>32||(t.radiusY||0)>32),together=e.changedTouches.length>=2||performance.now()-touch1T<220;
+  if(n===2&&!G.held&&!UI.penOnly&&!big&&together)G.hold=setTimeout(()=>{if(!G||G.moved||G.max!==2)return;G.held=true;G.cnt=1;undo();toast('押したままで続けて戻しています',1200);G.rep=setInterval(()=>{if(!G||!hist.length||G.cnt>=40){if(G)clearInterval(G.rep);return;}G.cnt++;undo();},350);},650);
+  else G.hold=0;
   if(n===2&&cur.page){const[a,b]=e.touches;G.d0=tdist(a,b)||1;G.c0=tmid(a,b);G.z0=zoom;G.a0=tang(a,b);G.r0=vrot;G.rotOn=false;G.p=cur.page;G.u=toLocal({clientX:G.c0.x,clientY:G.c0.y},cur.page);}
 },{passive:true});
 desk.addEventListener('touchmove',e=>{
   if(!G||!G.p||e.touches.length!==2)return;e.preventDefault();const[a,b]=e.touches,d=tdist(a,b),c=tmid(a,b),da=normDeg(tang(a,b)-G.a0);
+  if(G.held&&(Math.abs(d-G.d0)>24||Math.hypot(c.x-G.c0.x,c.y-G.c0.y)>24))clearInterval(G.rep);
   if(!G.moved&&!G.held&&(Math.abs(d-G.d0)>14||Math.hypot(c.x-G.c0.x,c.y-G.c0.y)>14||Math.abs(da)>10)){G.moved=true;clearTimeout(G.hold);}if(!G.moved)return;
   /* ひねりが大きくなったら回転を始める（拡大だけのときに少しずつ傾かないように） */
   if(!G.rotOn&&Math.abs(da)>14){G.rotOn=true;G.a0=tang(a,b);G.r0=vrot;}
@@ -1447,9 +1466,9 @@ function allAlbums(){return[...new Set([...albums,...photos.map(p=>p.album).filt
 function visiblePhotos(){return photos.filter(p=>albumFilter==='all'||(albumFilter==='none'?!p.album:p.album===albumFilter));}
 async function deletePicked(){
   const ids=[...picked];toast('削除しています…',20000);const used=new Set();
-  try{(await Store.listDocs('works')).forEach(w=>(w.pages||[]).forEach(p=>p.layers.forEach(l=>{if(l.type==='image')used.add(l.key);})));}catch(e){}
+  let usedOk=true;try{(await Store.listDocs('works')).forEach(w=>(w.pages||[]).forEach(p=>(p.layers||[]).forEach(l=>{if(l.type==='image')used.add(l.key);})));}catch(e){usedOk=false;}
   if(work)work.pages.forEach(p=>p.layers.forEach(l=>{if(l.type==='image')used.add(l.key);}));
-  for(const id of ids){const ph=photos.find(p=>p.id===id);if(!ph)continue;try{await Store.delDoc('photos',id);if(!used.has(ph.key))await Store.delBlob(ph.key);photos=photos.filter(p=>p.id!==id);}catch(e){}}
+  for(const id of ids){const ph=photos.find(p=>p.id===id);if(!ph)continue;try{await Store.delDoc('photos',id);if(usedOk&&!used.has(ph.key))await Store.delBlob(ph.key);photos=photos.filter(p=>p.id!==id);}catch(e){}}
   picked.clear();toast(`削除しました${used.size?'（作品で使っている写真は作品の中には残ります）':''}`,3200);renderSheet();
 }
 async function movePicked(alb){for(const id of picked){const ph=photos.find(p=>p.id===id);if(!ph)continue;ph.album=alb;const{id:_,...doc}=ph;try{await Store.setDoc('photos',id,doc);}catch(e){}}picked.clear();toast('移動しました');renderSheet();}
@@ -1574,16 +1593,16 @@ function toolSheet(){
   wireColors(c=>{setColor(c);pc();});
 }
 /* ===== 少し動かす（微調整）：矢印で1pxか10pxずつ。押したままで続けて動く。ページの左右の真ん中へ ===== */
-let nStep=1,nudgeT=0;
+let nStep=1,nudgeT=0,nudgeO=null;
 function nudgeHTML(){return `<div class="row nudge"><span class="lbl">少し動かす</span><button class="chip" data-nd="-1,0" aria-label="左へ">←</button><button class="chip" data-nd="0,-1" aria-label="上へ">↑</button><button class="chip" data-nd="0,1" aria-label="下へ">↓</button><button class="chip" data-nd="1,0" aria-label="右へ">→</button><button class="chip" id="ndStep">${nStep}pxずつ</button><button class="chip" id="ndCenter">左右の真ん中へ</button></div>`;}
-function nudge(dx,dy){const o=selObj();if(!o||!cur.layer||cur.layer.locked)return;const now=Date.now();if(now-nudgeT>1200)pushStruct(cur.page);nudgeT=now;
+function nudge(dx,dy){const o=selObj();if(!o||!cur.layer||cur.layer.locked)return;const now=Date.now();if(now-nudgeT>1200||nudgeO!==o)pushStruct(cur.page);nudgeT=now;nudgeO=o;
   if(o.type==='panel')shiftPanel(o,dx,dy);else{o.x+=dx;o.y+=dy;}
   if(cur.layer.type==='koma')komaSoon(cur.layer);else paintLayer(cur.layer);updSel();markDirty();}
 function wireNudge(){
   $$('[data-nd]',sheetEl).forEach(b=>{let t1=0,t2=0;const[dx,dy]=b.dataset.nd.split(',').map(Number);
     const stop=()=>{clearTimeout(t1);clearInterval(t2);};
-    b.onpointerdown=e=>{e.preventDefault();stop();nudge(dx*nStep,dy*nStep);t1=setTimeout(()=>{t2=setInterval(()=>nudge(dx*nStep,dy*nStep),70);},420);};
-    b.onpointerup=b.onpointercancel=b.onpointerleave=stop;b.oncontextmenu=e=>e.preventDefault();});
+    b.onpointerdown=e=>{e.preventDefault();stop();nudge(dx*nStep,dy*nStep);t1=setTimeout(()=>{t2=setInterval(()=>{if(!b.isConnected){stop();return;}nudge(dx*nStep,dy*nStep);},70);},420);};
+    b.onpointerup=b.onpointercancel=b.onpointerleave=b.onlostpointercapture=stop;b.oncontextmenu=e=>e.preventDefault();});
   const st=$('#ndStep',sheetEl);if(st)st.onclick=()=>{nStep=nStep===1?10:1;st.textContent=nStep+'pxずつ';};
   const ce=$('#ndCenter',sheetEl);if(ce)ce.onclick=()=>{const o=selObj();if(!o||cur.layer.locked)return;const b=objBounds(o),dx=Math.round(PW/2-(b.x+b.w/2));if(!dx){toast('もう真ん中です',1200);return;}nudgeT=0;nudge(dx,0);nudgeT=0;};
 }
