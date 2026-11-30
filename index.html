@@ -1103,18 +1103,25 @@ function strokeTo(ev){
   if(S.kind==='fdrag'){floatMove(pt);return;}
   if(S.kind==='line'){drawShape(S.p0,pt);return;}
   if(S.kind==='eraser'){segTo(pt,eraser.size);return;}
+  if(S.kind==='qline'){qlineDraw(pt);return;}
   const k=1-brush.stab;S.sm={x:S.sm.x+(pt.x-S.sm.x)*k,y:S.sm.y+(pt.y-S.sm.y)*k};segTo(S.sm,widthFor(ev));
+  /* 「止めると直線」：ペンを動かさずに少し止めると、書き始めからの直線に置きかえる（そのまま動かすと終わりの位置を変えられる） */
+  if(UI.qline&&S.kind==='pen'){const s0=S;if(!s0.qp||Math.hypot(pt.x-s0.qp.x,pt.y-s0.qp.y)>2/Math.max(scale,.05)){s0.qp=pt;clearTimeout(s0.qt);
+    s0.qt=setTimeout(()=>{if(S!==s0||Math.hypot(pt.x-s0.p0.x,pt.y-s0.p0.y)<24)return;s0.kind='qline';s0.qw=s0.lastW;qlineDraw(pt);toast('直線にしました（そのまま動かすと向きを変えられます）',1500);},550);}}
 }
+function qlineDraw(pt){const g=S.g;g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,live.width,live.height);g.restore();
+  g.lineWidth=S.qw||brush.size;g.beginPath();g.moveTo(S.p0.x,S.p0.y);g.lineTo(pt.x,pt.y);g.stroke();S.qlast=pt;}
 function endStroke(e){
-  const s=S;if(s.kind==='pan'){S=null;return;}
+  const s=S;if(s.kind==='pan'){S=null;return;}clearTimeout(s.qt);
   if(s.kind==='lasso'||s.kind==='fdrag'){S=null;if(s.kind==='lasso')finishLasso(s);if(sheet==='tool')renderSheet();return;}
   if(s.kind==='tap'){S=null;if(tool==='eye')pickColor(s.p,s.pt);else doFill(s.p,s.pt);return;}
   if(s.kind==='pen')segTo(toLocal(e,s.p),s.lastW);
+  if(s.kind==='qline')qlineDraw(toLocal(e,s.p));
   if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';
   else{const lg=s.l.canvas.getContext('2d');lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.globalAlpha=brush.opacity;lg.drawImage(live,0,0);lg.globalAlpha=1;clearLive();}
   s.l.ver++;S=null;markDirty();railSoon();if(sheet==='layers')renderSheet();
 }
-function cancelStroke(){if(!S)return;const s=S;S=null;if(s.kind==='pan')return;
+function cancelStroke(){if(!S)return;const s=S;S=null;clearTimeout(s.qt);if(s.kind==='pan')return;
   if(s.kind==='lasso'){clearLive();return;}
   if(s.kind==='fdrag'){if(FLOAT){Object.assign(FLOAT,s.orig);paintFloat();}return;}if(s.kind!=='tap'){const e=hist.pop();if(e)applyEntry(e);clearLive();if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';updUndo();}}
 addEventListener('pointermove',e=>{
@@ -1586,8 +1593,10 @@ function toolSheet(){
   if(tool==='pen')h=head('ペン')+kind+slider('bSize','太さ',1,80,1,brush.size,v=>v+'px')+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+slider('bStab','手ぶれ補正',0,90,5,Math.round(brush.stab*100),v=>v)+colorsHTML(brush.color);
   if(tool==='line')h=head('図形')+`<div class="row"><span class="lbl">形</span>${chips('shape',SHAPES,shape)}</div>`+kind+slider('bSize','太さ',1,80,1,brush.size,v=>v+'px')+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+colorsHTML(brush.color);
   if(tool==='fill')h=head('塗りつぶし','線で囲まれた所を塗ります')+`<div class="row"><span class="lbl">塗り方</span>${chips('fk',[['color','色'],['tone','トーン']],fillKind)}</div>${fillKind==='tone'?toneChips():''}`+slider('bOp','不透明度',5,100,1,Math.round(brush.opacity*100),v=>v+'%')+colorsHTML(brush.color);
+  if(tool==='pen')h+=`<div class="row"><button class="chip" id="qLine" aria-pressed="${pr(!!UI.qline)}">線を引いて止めると直線に（仮）</button></div>`;
   if(tool==='pen'||tool==='line')h+=penOnlyRow();
   sheetEl.innerHTML=h;wirePenOnly();
+  {const q=$('#qLine',sheetEl);if(q)q.onclick=()=>{setUI('qline',!UI.qline);q.setAttribute('aria-pressed',pr(!!UI.qline));toast(UI.qline?'線を引いたあと、ペンを止めて少し待つと直線になります':'止めても直線にしないようにしました');};}
   wireChips('kind',v=>{brush.kind=v;pc();});wireChips('tone',v=>{brush.tone=+v;pc();});wireChips('shape',v=>{shape=v;pc();});wireChips('fk',v=>{fillKind=v;pc();});
   wireSlider('bSize',v=>v+'px',v=>brush.size=v);wireSlider('bOp',v=>v+'%',v=>brush.opacity=v/100);wireSlider('bStab',v=>v,v=>brush.stab=v/100);
   wireColors(c=>{setColor(c);pc();});
