@@ -126,6 +126,13 @@ body.t-move .ly.locked{pointer-events:none}
 a.chip{color:var(--fg);text-decoration:none}
 #selbox .handle,.float .handle{position:absolute;right:calc(-17px / var(--s));bottom:calc(-17px / var(--s));width:calc(32px / var(--s));height:calc(32px / var(--s));border-radius:50%;background:var(--accent);border:calc(3px / var(--s)) solid #fff;box-shadow:0 0 0 calc(1px / var(--s)) rgb(0 0 0 / .3);pointer-events:auto;touch-action:none;cursor:nwse-resize}
 #selbox.locked .handle{display:none}
+/* 1ページ集中：今のページだけ出す（ほかのページは描かれないので軽くなる） */
+body.focus1 #pages>.pg:not(.cur){display:none}
+body.focus1 .addrow{display:none}
+.fbtn{font-size:13px;font-weight:700;color:var(--fg)}.fbtn[aria-pressed="true"]{background:var(--accent);color:#fff}
+#pnav{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:6px;padding:3px;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 14px rgb(0 0 0 / .12)}
+#pnav .ib{width:44px;height:44px;border-radius:999px;font-size:16px;color:var(--fg)}#pnav .ib:disabled{opacity:.3}
+#pNo{min-width:74px;height:44px;border:0;background:none;font-weight:700;font-size:15px;color:var(--fg)}
 #zoomCtl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:12px;display:flex;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 14px rgb(0 0 0 / .12)}
 #zoomCtl .ib{width:34px;height:34px;border-radius:999px}
 #zoomVal{font-size:11px;min-width:3.8em;border:0;background:none;font-variant-numeric:tabular-nums;padding:0}
@@ -324,6 +331,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
     <button class="ib" id="undoBtn" aria-label="ひとつ戻す" data-ic="undo"></button>
     <button class="ib" id="redoBtn" aria-label="やり直す" data-ic="redo"></button>
     <button class="status" id="status" data-s="saved">保存済み</button>
+    <button class="ib fbtn" id="focusBtn" aria-pressed="false" aria-label="1ページ集中" title="1ページ集中（ほかのページを隠す）">1枚</button>
     <button class="ib" id="phoneBtn" aria-label="スマホで読んでみる" title="スマホで読んでみる" data-ic="phone"></button>
     <button class="ib" id="exportBtn" aria-label="書き出し" data-ic="export"></button>
     <button class="fold" id="topFold" aria-label="上の帯をたたむ" data-ic="chevU"></button>
@@ -340,6 +348,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
     <button class="unfold" id="topTab" hidden data-ic="chev">上の帯</button>
     <button class="unfold" id="botTab" hidden data-ic="chevU">道具</button>
     <button class="unfold" id="dockTab" hidden data-ic="photo">写真の棚</button>
+    <div id="pnav" hidden><button class="ib" id="pPrev" aria-label="前のページ">◀</button><button id="pNo" title="ページの一覧">1 / 1</button><button class="ib" id="pNext" aria-label="次のページ">▶</button></div>
     <div id="zoomCtl"><button class="ib" id="zOut" aria-label="縮小" data-ic="minus"></button><button id="zoomVal" title="画面に合わせる">100%</button><button class="ib" id="zIn" aria-label="拡大" data-ic="plus"></button><button id="rotVal" title="回転を戻す" hidden></button></div>
   </div>
   <section id="sheet" class="gut" hidden></section>
@@ -511,8 +520,9 @@ const eraser={size:28}; let shape='line', fillKind='color', recent=[];
 const TRYS=[['v28close','v28','描き終えたら道具の窓を閉じる','ペン・消しゴム・図形の窓は、描き終えると自動で閉じます（道具のボタンをもう一度押すと開く）'],
  ['v28dock','v28','描く道具の間は写真の棚を隠す','ペン・消しゴム・図形を選んでいる間は、下の写真の棚を隠して描く場所を広くします'],
  ['v30pick','v30','自前の色の窓','色の丸（虹色）を押すと、このアプリの色の窓が開きます。オフにするとiPadの色の窓に戻ります'],
- ['v30side','v30','左の縦つまみ（太さ・不透明度）','ペン・消しゴム・図形の間、画面の左に縦のつまみが出ます。数字を押すとよく使う値を選べます']];
-const TRY={v28close:true,v28dock:true,v30pick:true,v30side:true};
+ ['v30side','v30','左の縦つまみ（太さ・不透明度）','ペン・消しゴム・図形の間、画面の左に縦のつまみが出ます。数字を押すとよく使う値を選べます'],
+ ['v32hold','v32','描いている間は画面を止める','線を描いている間は、画面のスクロール（指で弾いたあとの惰性も）を止めます。描き始めにペンが飛ぶのを防ぐため']];
+const TRY={v28close:true,v28dock:true,v30pick:true,v30side:true,v32hold:true};
 try{Object.assign(TRY,JSON.parse(localStorage.getItem('tyk-try')||'{}'));}catch(e){}
 function setTry(k,v){TRY[k]=v;try{localStorage.setItem('tyk-try',JSON.stringify(TRY));}catch(e){}}
 let photos=[], albums=[], albumFilter='all', orgMode=false; const picked=new Set();
@@ -692,14 +702,16 @@ function objBounds(l){if(l.type==='image'||l.type==='panel')return{x:l.x,y:l.y,w
 function typeLabel(l){return l.type==='raster'?'絵':l.type==='image'?'写真':l.type==='talk'?'セリフ':l.type==='koma'?'コマ':'文字';}
 
 /* ================= 元に戻す ================= */
-function pushH(e){hist.push(e);if(hist.length>HMAX)hist.shift();redoS.length=0;updUndo();}
+/* 取り消し用の写し（1枚約5.6MB）を捨てるときは、幅と高さを1にして手放す（iPadのSafariは参照を外すだけではメモリを返さないことがある。Klekiと同じ） */
+function freeEntry(e){if(!e)return;if(e.k==='r'&&e.data&&e.data!==e.canvas){e.data.width=1;e.data.height=1;e.data=null;}else if(e.k==='m')e.list.forEach(freeEntry);}
+function pushH(e){hist.push(e);if(hist.length>HMAX)freeEntry(hist.shift());redoS.forEach(freeEntry);redoS.length=0;updUndo();}
 function pushRaster(l){pushH({k:'r',canvas:l.canvas,data:copyCanvas(l.canvas)});}
 function snapStruct(p){return p.layers.map(l=>({...SER(l),_canvas:l.canvas||null}));}
 function pushStruct(p){commitFloat();pushH({k:'s',page:p,snap:snapStruct(p),bg:p.bg});}
 function pushPages(){commitFloat();pushH({k:'w',pages:work.pages.slice()});}
 function applyEntry(e){
   if(e.k==='r'){const inv={k:'r',canvas:e.canvas,data:copyCanvas(e.canvas)};const g=e.canvas.getContext('2d');
-    g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,e.canvas.width,e.canvas.height);g.drawImage(e.data,0,0);
+    g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.clearRect(0,0,e.canvas.width,e.canvas.height);g.drawImage(e.data,0,0);freeEntry(e);
     const l=findLayerByCanvas(e.canvas);if(l)l.ver=(l.ver||0)+1;return inv;}
   if(e.k==='m'){return{k:'m',list:e.list.map(applyEntry).reverse()};}
   if(e.k==='s'){const p=e.page,inv={k:'s',page:p,snap:snapStruct(p),bg:p.bg},prevId=cur.layer&&cur.layer.id;if(e.bg)p.bg=e.bg;
@@ -902,7 +914,7 @@ async function openWork(id){
 }
 async function loadRaster(l){const u=await Store.getUrl(l.key);if(!u)return;await new Promise(res=>{const im=new Image();im.onload=()=>{l.canvas.getContext('2d').drawImage(im,0,0,l.canvas.width,l.canvas.height);res();};im.onerror=res;im.src=u;});}
 function enterEditor(){
-  FLOAT=null;hist.length=0;redoS.length=0;changeVer=savedVer=0;cur={page:null,layer:null};objSel=false;
+  FLOAT=null;hist.forEach(freeEntry);redoS.forEach(freeEntry);hist.length=0;redoS.length=0;changeVer=savedVer=0;cur={page:null,layer:null};objSel=false;
   $('#gallery').hidden=true;$('#editor').hidden=false;$('#ttl').textContent=work.title;
   work.pages.forEach(p=>{p._sec=null;});
   /* 前回さわっていたページから始める（この端末だけに覚える） */
@@ -924,7 +936,7 @@ function buildPages(){
   pagesEl.innerHTML='';
   work.pages.forEach(p=>{if(!p._sec)buildPage(p);pagesEl.appendChild(p._sec);syncLayers(p);p._sec.classList.toggle('cur',p===cur.page);});
   work.pages.forEach((p,i)=>{$('.pgno',p._sec).textContent=`${i+1} / ${work.pages.length}`;});
-  applyZoom();updSel();
+  applyZoom();updSel();focusNav();
 }
 function buildPage(p){
   const sec=document.createElement('section');sec.className='pg';
@@ -1003,6 +1015,7 @@ function setCurPage(p){
   cur.page=p;cur.layer=p.layers[p.layers.length-1]||null;objSel=false;
   work.pages.forEach(q=>q._sec&&q._sec.classList.toggle('cur',q===p));updSel();
   if(sheet==='layers'||sheet==='tool'||sheet==='material')renderSheet();
+  focusNav(true);
 }
 function pageOp(p,a){
   const i=work.pages.indexOf(p);
@@ -1124,12 +1137,17 @@ function prepCtx(g,size,color){g.setTransform(DR,0,0,DR,0,0);g.lineCap='round';g
 const widthFor=e=>brush.size*(e.pointerType==='pen'&&e.pressure>0?.2+.8*e.pressure:1);
 function dot(g,p,w){g.beginPath();g.arc(p.x,p.y,w/2,0,Math.PI*2);g.fill();}
 function clearLive(){const g=live.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,live.width,live.height);live.remove();}
+/* 描いている間は #desk のスクロールを止める（惰性スクロールでページが動くと、同じペン位置でも線が飛ぶ） */
+let deskHeld=null;
+function holdDesk(on){if(on){if(!TRY.v32hold||deskHeld)return;deskHeld={t:desk.scrollTop,l:desk.scrollLeft};desk.style.overflow='hidden';desk.scrollTop=deskHeld.t;desk.scrollLeft=deskHeld.l;}
+  else if(deskHeld){const h=deskHeld;deskHeld=null;desk.style.overflow='';desk.scrollTop=h.t;desk.scrollLeft=h.l;}}
 function startStroke(e,p){
   const pt=toLocal(e,p);
   if(tool==='lasso'){lassoDown(e,p,pt);return;}
   if(tool==='eye'||tool==='fill'){S={kind:'tap',p,pt,pid:e.pointerId};return;}
   const l=ensureRaster(p);if(!l)return;
   pushRaster(l);try{p._in.setPointerCapture(e.pointerId);}catch(_){}
+  holdDesk(true);
   const w=widthFor(e);S={kind:tool,p,l,pid:e.pointerId,pts:[pt],sm:pt,p0:pt,lastW:w,ptype:e.pointerType,cx0:e.clientX,cy0:e.clientY};
   if(tool==='eraser'){const g=l.canvas.getContext('2d');prepCtx(g,eraser.size,'#000');g.globalCompositeOperation='destination-out';dot(g,pt,eraser.size);S.g=g;S.lastW=eraser.size;return;}
   p._in.insertBefore(live,l._node.nextSibling);live.style.opacity=l.opacity*brush.opacity;live.style.mixBlendMode=l.blend||'normal';
@@ -1167,12 +1185,12 @@ function endStroke(e){
   if(s.kind==='qline')qlineDraw(toLocal(e,s.p));
   if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';
   else{const lg=s.l.canvas.getContext('2d');lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.globalAlpha=brush.opacity;lg.drawImage(live,0,0);lg.globalAlpha=1;clearLive();if(brush.kind!=='tone')addRecent(brush.color);}
-  s.l.ver++;S=null;markDirty();railSoon();
+  holdDesk(false);s.l.ver++;S=null;markDirty();railSoon();
   /* 描き終えたら道具の窓を閉じる（クリスタのポップアップ・Procreateのブラシ設定と同じ。道具のボタンをもう一度押すと開く）
      Apple Pencilの線か、指でもある程度の長さを描いたときだけ。描く場所の真ん中がずれないように押さえる */
   if(TRY.v28close&&sheet==='tool'&&(s.ptype==='pen'||(s.mv||0)>24)){const c=deskCenter();holdView(c.x,c.y,()=>{sheet=null;renderSheet();applyZoom();},s.p);}
 }
-function cancelStroke(){if(!S)return;const s=S;S=null;clearTimeout(s.qt);if(s.kind==='pan')return;
+function cancelStroke(){holdDesk(false);if(!S)return;const s=S;S=null;clearTimeout(s.qt);if(s.kind==='pan')return;
   if(s.kind==='lasso'){clearLive();return;}
   if(s.kind==='fdrag'){if(FLOAT){Object.assign(FLOAT,s.orig);paintFloat();}return;}if(s.kind!=='tap'){const e=hist.pop();if(e)applyEntry(e);clearLive();if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';updUndo();}}
 addEventListener('pointermove',e=>{
@@ -1180,7 +1198,13 @@ addEventListener('pointermove',e=>{
   if(!S||e.pointerId!==S.pid||S.kind==='tap')return;
   if(S.kind==='pan'){desk.scrollLeft-=e.clientX-S.x;desk.scrollTop-=e.clientY-S.y;S.x=e.clientX;S.y=e.clientY;return;}
   S.mv=(S.mv||0)+Math.hypot(e.clientX-(S.lx??S.cx0??e.clientX),e.clientY-(S.ly??S.cy0??e.clientY));S.lx=e.clientX;S.ly=e.clientY;
-  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];(evs.length?evs:[e]).forEach(strokeTo);
+  /* 途中の点（getCoalescedEvents）：iPadのSafariは中身が不完全なことがある（Flutter・tldrawが回避）。
+     おかしな点（数字でない・最後の点から大きく離れる）は使わず、そのイベント自身の点だけで描く */
+  let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  if(evs.length){const px=S.px??e.clientX,py=S.py??e.clientY,lim=Math.hypot(e.clientX-px,e.clientY-py)+40;
+    if(evs.some(v=>!Number.isFinite(v.clientX)||!Number.isFinite(v.clientY)||Math.hypot(v.clientX-e.clientX,v.clientY-e.clientY)>lim))evs=[];}
+  S.px=e.clientX;S.py=e.clientY;
+  (evs.length?evs:[e]).forEach(strokeTo);
 });
 addEventListener('pointerup',e=>{if(D&&e.pointerId===D.pid)objUp(false,e);if(S&&e.pointerId===S.pid)endStroke(e);});
 addEventListener('pointercancel',e=>{if(D&&e.pointerId===D.pid)objUp(true);if(S&&e.pointerId===S.pid)cancelStroke();});
@@ -1752,15 +1776,27 @@ function imageSheet(l){
   $('#oDup',sheetEl).onclick=dupLayer;twoTap($('#oDel',sheetEl),delLayer,'もう一度で削除');
 }
 /* ================= 帯のたたみ・写真の棚 ================= */
-const UI={top:true,bot:true,dock:true};
+const UI={top:true,bot:true,dock:true,focus:false};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('tyk-ui')||'{}'));}catch(e){}
 function setUI(k,v){UI[k]=v;try{localStorage.setItem('tyk-ui',JSON.stringify(UI));}catch(e){}applyUI();}
 function applyUI(){
+  applyFocus();
   $('#editor .top').hidden=!UI.top;$('#topTab').hidden=UI.top;
   $('.tbar').hidden=!UI.bot;$('#botTab').hidden=UI.bot;if(!UI.bot&&sheet){sheet=null;renderSheet();}
   dockVis();$('#botTab').style.left='';
   dockSoon();requestAnimationFrame(applyZoom);
 }
+/* ================= 1ページ集中 ================= */
+/* ふつうは全ページを縦につなげて表示。「1枚」ボタンで今のページだけにする（クリスタ・アイビスと同じく1枚ずつ描く） */
+function applyFocus(){const on=!!UI.focus;document.body.classList.toggle('focus1',on);const b=$('#focusBtn');if(b)b.setAttribute('aria-pressed',String(on));focusNav();}
+function focusNav(moved){const n=$('#pnav');if(!n)return;const on=!!UI.focus&&!!work;n.hidden=!on;if(!on)return;
+  const i=work.pages.indexOf(cur.page);$('#pNo').textContent=`${i+1} / ${work.pages.length}`;$('#pPrev').disabled=i<=0;$('#pNext').disabled=i>=work.pages.length-1;
+  if(moved&&!vrot&&zoom<=1.02)desk.scrollTop=0;}
+function focusGo(d){const i=work.pages.indexOf(cur.page),p=work.pages[i+d];if(!p)return;setCurPage(p);desk.scrollTop=0;desk.scrollLeft=0;}
+$('#focusBtn').onclick=()=>{const p=cur.page;setUI('focus',!UI.focus);toast(UI.focus?'1ページ集中：今のページだけ表示します（◀ ▶ で移動）':'全ページを縦に並べて表示します',1600);
+  if(p&&p._sec)requestAnimationFrame(()=>p._sec.scrollIntoView({block:'start'}));};
+$('#pPrev').onclick=()=>focusGo(-1);$('#pNext').onclick=()=>focusGo(1);
+$('#pNo').onclick=()=>{sheet=sheet==='pages'?null:'pages';renderSheet();};
 $('#topFold').onclick=()=>setUI('top',false);$('#topTab').onclick=()=>setUI('top',true);
 $('#botFold').onclick=()=>setUI('bot',false);$('#botTab').onclick=()=>setUI('bot',true);
 $('#dockTab').onclick=()=>{if(TRY.v28dock&&DRAWT.includes(tool))setTool('move');setUI('dock',true);};
@@ -2038,37 +2074,40 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v31',pages:[
-`確認部屋 v31（Claudeより）
+const ROOM={ver:'v32',pages:[
+`確認部屋 v32（Claudeより）
 5分で終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
-`① 色を作る（自前の色の窓）
-1. 下の「ペン」を押す
-2. 色の丸の右はしの虹色の丸を押す
-3. 四角と虹の帯を動かしてピンクを作る
-　→「最近の色」が増えないこと
-4. 窓の外（このページの上）を押す
-　→ 窓が閉じるだけで点が描かれないこと
-5. ここに描く → ピンクで描けること`,
-`② 最近の色
-1. ペンの窓を開く
-2.「最近の色」にピンクが1つだけあること
-3. 黒を押して少し描き、ピンクの丸を押して
-　また描く → すぐ戻れること`,
-`③ 左の縦つまみ（太さ・不透明度）
-1. ペンを選ぶと画面の左に縦のつまみ2本
-2. 上のつまみを上下に動かす → 太さが変わる
-3. 数字（例「5px」）を押す → よく使う値
-　「2」を押す→細く、「30」→太く描けること
-4. 下のつまみ・「%」の数字で不透明度も同じ
-5. 消しゴムでは太さの1本だけ出ること
-6. つまみをさわっても線が描かれないこと`,
-`④ v28 のまま残したもの
-・描き終えると道具の窓が閉じる
-・ペンの間は写真の棚が隠れる
-どちらも「🧪 試し中の機能」でオフにして
-比べられます。使いやすい方を教えてください`]};
+`① 1ページ集中
+1. 上の帯の「1枚」を押す
+　→ このページだけになること
+2. 下の真ん中の「▶」で次のページへ
+　「◀」で戻れること
+3. 真ん中の「2 / 5」を押す
+　→ ページの一覧が開くこと
+4. もう一度「1枚」を押す
+　→ いつもの縦長の表示に戻ること`,
+`② 1ページ集中でなめらかか
+1.「1枚」を押してから、このページを
+　2本指で大きく拡大・縮小する
+2. 縦長の表示（「1枚」オフ）のときより
+　かくつきが少ないか教えてください`,
+`③ 描き始めにペンが飛ばないか
+1. 縦長の表示で、指で画面をはじいて
+　スクロールさせる
+2. 止まりきる前に、ペンで線を描く
+　→ 線がとぎれたり飛んだりしないこと
+（描いている間は画面が止まります。
+　合わなければ試し中の機能
+　「描いている間は画面を止める」をオフ）`,
+`④ 速く描いた線
+1. ペンでくるくると速く円を描く
+　→ 角ばったり、とんでもない所へ
+　線が伸びたりしないこと
+2. 線を20本くらい描いてから
+　2本指タップで何回も戻す
+　→ 重くならないこと`]};
 async function ensureRoom(){
   let done='';try{done=localStorage.getItem('tyk-room')||'';}catch(e){}
   if(done===ROOM.ver||Store.mode==='memory')return false;
