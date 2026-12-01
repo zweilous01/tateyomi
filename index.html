@@ -1050,7 +1050,7 @@ addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchCancel
 /* ================= 道具 ================= */
 function setTool(t){
   if(t!=='lasso')commitFloat();tool=t;if(t!=='move'&&t!=='eye')lastDraw=t;
-  document.body.classList.toggle('t-move',t==='move');document.body.classList.toggle('t-draw',t!=='move');if(typeof UI!=='undefined')dockVis();
+  document.body.classList.toggle('t-move',t==='move');document.body.classList.toggle('t-draw',t!=='move');try{dockVis();}catch(_){}
   $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===t)));
   if(t!=='move')objSel=false;updSel();
 }
@@ -1134,7 +1134,7 @@ function endStroke(e){
   s.l.ver++;S=null;markDirty();railSoon();
   /* 描き終えたら道具の窓を閉じる（クリスタのポップアップ・Procreateのブラシ設定と同じ。道具のボタンをもう一度押すと開く）
      Apple Pencilの線か、指でもある程度の長さを描いたときだけ。描く場所の真ん中がずれないように押さえる */
-  if(sheet==='tool'&&(s.ptype==='pen'||Math.hypot(e.clientX-s.cx0,e.clientY-s.cy0)>24)){const c=deskCenter();holdView(c.x,c.y,()=>{sheet=null;renderSheet();applyZoom();},s.p);}
+  if(sheet==='tool'&&(s.ptype==='pen'||(s.mv||0)>24)){const c=deskCenter();holdView(c.x,c.y,()=>{sheet=null;renderSheet();applyZoom();},s.p);}
 }
 function cancelStroke(){if(!S)return;const s=S;S=null;clearTimeout(s.qt);if(s.kind==='pan')return;
   if(s.kind==='lasso'){clearLive();return;}
@@ -1143,6 +1143,7 @@ addEventListener('pointermove',e=>{
   if(D&&e.pointerId===D.pid){objMove(e);return;}
   if(!S||e.pointerId!==S.pid||S.kind==='tap')return;
   if(S.kind==='pan'){desk.scrollLeft-=e.clientX-S.x;desk.scrollTop-=e.clientY-S.y;S.x=e.clientX;S.y=e.clientY;return;}
+  S.mv=(S.mv||0)+Math.hypot(e.clientX-(S.lx??S.cx0??e.clientX),e.clientY-(S.ly??S.cy0??e.clientY));S.lx=e.clientX;S.ly=e.clientY;
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];(evs.length?evs:[e]).forEach(strokeTo);
 });
 addEventListener('pointerup',e=>{if(D&&e.pointerId===D.pid)objUp(false,e);if(S&&e.pointerId===S.pid)endStroke(e);});
@@ -1724,11 +1725,14 @@ function applyUI(){
 }
 $('#topFold').onclick=()=>setUI('top',false);$('#topTab').onclick=()=>setUI('top',true);
 $('#botFold').onclick=()=>setUI('bot',false);$('#botTab').onclick=()=>setUI('bot',true);
-$('#dockTab').onclick=()=>setUI('dock',true);
+$('#dockTab').onclick=()=>{if(DRAWT.includes(tool))setTool('move');setUI('dock',true);};
 /* 設定の窓が開いている間は写真の棚を隠す（描く場所を広く。窓を閉じると戻る） */
 /* 描く道具（ペン・消しゴム・図形）のあいだも隠す：描き終えて窓が閉じたところに棚が出て、写真を押し間違えないように */
 const DRAWT=['pen','eraser','line'];
-function dockVis(){const off=!UI.dock||!UI.bot,d=$('#dock'),busy=!!sheet||DRAWT.includes(tool),h=off||busy;if(d.hidden!==h){d.hidden=h;if(!h)dockSoon();}$('#dockTab').hidden=!off||!UI.bot||busy;}
+function dockVis(){const off=!UI.dock||!UI.bot,d=$('#dock'),busy=!!sheet||DRAWT.includes(tool),h=off||busy;
+  if(d.hidden!==h){const c=deskCenter();holdView(c.x,c.y,()=>{d.hidden=h;applyZoom();});if(!h)dockSoon();}
+  /* 「写真の棚」のつまみは、描く道具のあいだも出しておく（押すと「移動」にして棚を出す） */
+  $('#dockTab').hidden=!UI.bot||!!sheet||(UI.dock&&!DRAWT.includes(tool));}
 let dockQ=0;function dockSoon(){if(dockQ)return;dockQ=requestAnimationFrame(()=>{dockQ=0;renderDock();});}
 function renderDock(){
   const d=$('#dock');if(d.hidden||!work)return;
