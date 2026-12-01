@@ -43,6 +43,10 @@ body.strip-open #botTab,body.strip-open #dockTab{left:calc(max(10px,env(safe-are
 /* 長押しスポイトの丸：上半分が取る色、下半分が今の色（アイビス・Procreateと同じ） */
 #qeye{position:fixed;z-index:60;width:76px;height:76px;margin:-150px 0 0 -38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0 / .35),0 6px 16px rgb(0 0 0 / .3);pointer-events:none;overflow:hidden}
 #qeye i{position:absolute;left:0;right:0;height:50%}#qeye .qn{top:0}#qeye .qc{bottom:0}
+/* 道具のボタンに今の太さ（アイビスのブラシの丸と同じ） */
+.tb[data-tool="pen"],.tb[data-tool="eraser"]{position:relative}
+.tbn{position:absolute;top:1px;right:2px;min-width:18px;padding:0 3px;border-radius:8px;background:var(--line);color:var(--ink);font-size:9px;font-weight:700;line-height:14px;font-variant-numeric:tabular-nums;pointer-events:none}
+.tb[aria-pressed="true"] .tbn{background:#fff;color:var(--accent)}
 #qbar .qnum{width:44px;height:42px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:10px;padding:0;line-height:1.05}
 #qbar .qnum small{display:block;font-size:10px;font-weight:400;opacity:.7}
 #qbar .qtrack{position:relative;width:22px;height:120px;border-radius:11px;background:var(--line);touch-action:none;margin-block:6px}
@@ -2103,8 +2107,9 @@ let PK0h=null;function closePicker(ok){if(!PK)return;const k=PK;PK=null;PK0h=k.h
 const QSIZE=[1,2,3,5,8,12,20,30,50,80],QESIZE=[4,8,16,28,48,80,120,160],QOP=[10,25,50,75,100];
 function qRange(){return tool==='eraser'?[4,160]:[1,80];}
 function qGetSize(){return tool==='eraser'?eraser.size:brush.size;}
-function qSetSize(v){if(tool==='eraser')eraser.size=v;else brush.size=v;}
-function qbarVis(){const q=$('#qbar');if(!q)return;/* 下に横向きのときは、道具の窓（同じつまみがある）を開いている間は隠す */
+function qSetSize(v){if(tool==='eraser')eraser.size=v;else brush.size=v;updToolNums();}
+function updToolNums(){[['pen',brush.size],['eraser',eraser.size]].forEach(([t,v])=>$$(`.tb[data-tool="${t}"]`).forEach(b=>{let n=$('.tbn',b);if(!n){n=document.createElement('b');n.className='tbn';b.appendChild(n);}if(n.textContent!==String(v))n.textContent=v;}));}
+function qbarVis(){updToolNums();const q=$('#qbar');if(!q)return;/* 下に横向きのときは、道具の窓（同じつまみがある）を開いている間は隠す */
   const on=TRY.v30side&&!!work&&DRAWT.includes(tool)&&!(TRY.v34low&&sheet);if(q.hidden!==!on)q.hidden=!on;
   const low=on&&!!TRY.v34low;q.classList.toggle('low',low);document.body.classList.toggle('qlow',low);if(on)qbarRender();}
 function qbarRender(){const q=$('#qbar'),op=tool!=='eraser',[a,b]=qRange(),sz=qGetSize(),H=q.classList.contains('low');
@@ -2163,8 +2168,8 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v39',pages:[
-`確認部屋 v39（Claudeより）
+const ROOM={ver:'v40',pages:[
+`確認部屋 v40（Claudeより）
 10分ほどで終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
@@ -2185,7 +2190,9 @@ const ROOM={ver:'v39',pages:[
 　押したままにすると続けて変わる
 3. 数字を押す → 数字を打つ欄と
 　よく使う値が上に出る（打って「決定」）
-4. 左の縦つまみの方がよければ
+4. 左の帯の「ペン」「消しゴム」の
+　右上に今の太さの数字が出ること
+5. 左の縦つまみの方がよければ
 　試し中の機能「太さ・不透明度を
 　下に横向き」をオフ`,
 `③ 道具の縦の帯
