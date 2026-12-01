@@ -40,6 +40,9 @@ body.strip .tbar,body.strip #botTab{display:none!important}
 body.strip-open #desk{padding-left:calc(max(8px,env(safe-area-inset-left,0px)) + 66px)}
 body.strip-open #qbar:not(.low){left:calc(max(8px,env(safe-area-inset-left,0px)) + 66px)}
 body.strip-open #botTab,body.strip-open #dockTab{left:calc(max(10px,env(safe-area-inset-left,0px)) + 66px)}
+/* 長押しスポイトの丸：上半分が取る色、下半分が今の色（アイビス・Procreateと同じ） */
+#qeye{position:fixed;z-index:60;width:76px;height:76px;margin:-150px 0 0 -38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0 / .35),0 6px 16px rgb(0 0 0 / .3);pointer-events:none;overflow:hidden}
+#qeye i{position:absolute;left:0;right:0;height:50%}#qeye .qn{top:0}#qeye .qc{bottom:0}
 #qbar .qnum{width:44px;height:42px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:10px;padding:0;line-height:1.05}
 #qbar .qnum small{display:block;font-size:10px;font-weight:400;opacity:.7}
 #qbar .qtrack{position:relative;width:22px;height:120px;border-radius:11px;background:var(--line);touch-action:none;margin-block:6px}
@@ -548,8 +551,9 @@ const TRYS=[['v28close','v28','描き終えたら道具の窓を閉じる','ペ�
  ['v30side','v30','太さ・不透明度のつまみ','ペン・消しゴム・図形の間、太さ・不透明度のつまみがいつも出ます（左に縦。下の「下に横向き」がオンなら下に横）。数字を押すとよく使う値を選べます'],
  ['v34low','v34','太さ・不透明度を下に横向き','左の縦つまみの代わりに、画面の下に横向きのつまみを出します（アイビスペイントと同じ形。両はしの −/＋ で1ずつ変わり、押したままで続けて変わる）'],
  ['v35strip','v35','道具の縦の帯','下の帯の道具を、画面の左の縦の帯に移します（アイビスペイントと同じ）。帯の上の「＜」で小さくでき、「道具」で戻せます'],
+ ['v36eye','v36','長押しでスポイト','ペンで描く場所を押したまま動かさずにいると（約0.5秒）、丸が出てその下の色を取れます。動かして選び、離すと決まります。もう1本の指で触れるとやめます'],
  ['v32hold','v32','描いている間は画面を止める','線を描いている間は、画面のスクロール（指で弾いたあとの惰性も）を止めます。描き始めにペンが飛ぶのを防ぐため']];
-const TRY={v28close:true,v28dock:true,v30pick:true,v30side:true,v32hold:true,v34low:true,v35strip:true};
+const TRY={v28close:true,v28dock:true,v30pick:true,v30side:true,v32hold:true,v34low:true,v35strip:true,v36eye:true};
 try{Object.assign(TRY,JSON.parse(localStorage.getItem('tyk-try')||'{}'));}catch(e){}
 function setTry(k,v){TRY[k]=v;try{localStorage.setItem('tyk-try',JSON.stringify(TRY));}catch(e){}}
 let photos=[], albums=[], albumFilter='all', orgMode=false; const picked=new Set();
@@ -1184,7 +1188,16 @@ function startStroke(e,p){
   const g=live.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,live.width,live.height);prepCtx(g,w,brush.color);
   if(brush.kind==='tone')g.strokeStyle=g.fillStyle=tonePattern(g,brush.color,brush.tone);
   S.g=g;if(tool==='pen')dot(g,pt,w);
+  if(tool==='pen'&&TRY.v36eye){const s0=S;s0.et=setTimeout(()=>{if(S===s0&&(s0.mv||0)<8&&s0.kind==='pen')qeyeStart(s0,s0.lx??s0.cx0,s0.ly??s0.cy0);},500);}
 }
+/* ---------- 長押しスポイト ---------- */
+function qeyeStart(s0,cx,cy){const p=s0.p,pid=s0.pid,pt=s0.ptype;cancelStroke();
+  const src=renderPage(p,1),el=document.createElement('div');el.id='qeye';el.innerHTML=`<i class="qn"></i><i class="qc" style="background:${brush.color}"></i>`;document.body.appendChild(el);
+  S={kind:'qeye',p,pid,ptype:pt,src,el,col:brush.color};qeyeMove(cx,cy);}
+function qeyeMove(cx,cy){const s=S,u=toLocal({clientX:cx,clientY:cy},s.p),x=clamp(Math.floor(u.x),0,PW-1),y=clamp(Math.floor(u.y),0,PH-1);
+  const d=s.src.getContext('2d').getImageData(x,y,1,1).data;s.col='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+  s.el.style.left=cx+'px';s.el.style.top=cy+'px';$('.qn',s.el).style.background=s.col;}
+function qeyeEnd(s,ok){freeC(s.src);s.el.remove();if(!ok)return;setColor(s.col);addRecent(s.col);if(sheet==='tool')renderSheet();try{qbarUpd();}catch(_){}toast('色を取りました',1000);}
 function segTo(pt,w){const pts=S.pts,a=pts[pts.length-2]||pts[0],b=pts[pts.length-1],m1=mid(a,b),m2=mid(b,pt),g=S.g;
   g.lineWidth=(S.lastW+w)/2;S.lastW=w;g.beginPath();g.moveTo(m1.x,m1.y);g.quadraticCurveTo(b.x,b.y,m2.x,m2.y);g.stroke();pts.push(pt);}
 function drawShape(a,b){const g=S.g;g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,live.width,live.height);g.restore();
@@ -1208,7 +1221,8 @@ function strokeTo(ev){
 function qlineDraw(pt){const g=S.g;g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,live.width,live.height);g.restore();
   g.lineWidth=S.qw||brush.size;g.beginPath();g.moveTo(S.p0.x,S.p0.y);g.lineTo(pt.x,pt.y);g.stroke();S.qlast=pt;}
 function endStroke(e){
-  const s=S;if(s.kind==='pan'){S=null;return;}clearTimeout(s.qt);
+  const s=S;if(s.kind==='pan'){S=null;return;}clearTimeout(s.qt);clearTimeout(s.et);
+  if(s.kind==='qeye'){S=null;qeyeEnd(s,true);return;}
   if(s.kind==='lasso'||s.kind==='fdrag'){S=null;if(s.kind==='lasso')finishLasso(s);if(sheet==='tool')renderSheet();return;}
   if(s.kind==='tap'){S=null;if(tool==='eye')pickColor(s.p,s.pt);else{doFill(s.p,s.pt);if(fillKind==='color')addRecent(brush.color);}return;}
   if(s.kind==='pen')segTo(toLocal(e,s.p),s.lastW);
@@ -1220,13 +1234,15 @@ function endStroke(e){
      Apple Pencilの線か、指でもある程度の長さを描いたときだけ。描く場所の真ん中がずれないように押さえる */
   if(TRY.v28close&&sheet==='tool'&&(s.ptype==='pen'||(s.mv||0)>24)){const c=deskCenter();holdView(c.x,c.y,()=>{sheet=null;renderSheet();applyZoom();},s.p);}
 }
-function cancelStroke(){holdDesk(false);if(!S)return;const s=S;S=null;clearTimeout(s.qt);if(s.kind==='pan')return;
+function cancelStroke(){holdDesk(false);if(!S)return;const s=S;S=null;clearTimeout(s.qt);clearTimeout(s.et);if(s.kind==='pan')return;
+  if(s.kind==='qeye'){qeyeEnd(s,false);return;}
   if(s.kind==='lasso'){clearLive();return;}
   if(s.kind==='fdrag'){if(FLOAT){Object.assign(FLOAT,s.orig);paintFloat();}return;}if(s.kind!=='tap'){const e=hist.pop();if(e)applyEntry(e);clearLive();if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';updUndo();}}
 addEventListener('pointermove',e=>{
   if(D&&e.pointerId===D.pid){objMove(e);return;}
   if(!S||e.pointerId!==S.pid||S.kind==='tap')return;
   if(S.kind==='pan'){desk.scrollLeft-=e.clientX-S.x;desk.scrollTop-=e.clientY-S.y;S.x=e.clientX;S.y=e.clientY;return;}
+  if(S.kind==='qeye'){qeyeMove(e.clientX,e.clientY);return;}
   S.mv=(S.mv||0)+Math.hypot(e.clientX-(S.lx??S.cx0??e.clientX),e.clientY-(S.ly??S.cy0??e.clientY));S.lx=e.clientX;S.ly=e.clientY;
   /* 途中の点（getCoalescedEvents）：iPadのSafariは中身が不完全なことがある（Flutter・tldrawが回避）。
      おかしな点（数字でない・最後の点から大きく離れる）は使わず、そのイベント自身の点だけで描く */
@@ -2124,8 +2140,8 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v35',pages:[
-`確認部屋 v35（Claudeより）
+const ROOM={ver:'v36',pages:[
+`確認部屋 v36（Claudeより）
 5分で終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
@@ -2156,6 +2172,15 @@ const ROOM={ver:'v35',pages:[
 4. 左の縦つまみの方がよければ
 　試し中の機能「太さ・不透明度を
 　下に横向き」をオフ`,
+`④ 長押しでスポイト
+1. ペンで、このページに赤い線を描く
+2. 黒を選び、白い所をペンで押したまま
+　動かさずに待つ（約0.5秒）
+　→ 丸が出る（上：取る色、下：今の色）
+3. そのまま赤い線の上へ動かして離す
+　→ 赤が選ばれること
+4. 丸が出ている間に指でもう1本触る
+　→ やめられること`,
 `② 1ページ集中でなめらかか
 1.「1枚」を押してから、このページを
 　2本指で大きく拡大・縮小する
