@@ -17,6 +17,16 @@
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
 html,body{position:fixed;inset:0;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 textarea,input{-webkit-user-select:text;user-select:text}#qbar{position:absolute;top:120px;left:max(10px,env(safe-area-inset-left,0px));z-index:6;width:48px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0 / .12);touch-action:none}
+/* 下に横向き（アイビスペイントと同じ形）：− つまみ ＋ 数字 を2行 */
+#qbar.low{top:auto;bottom:12px;left:max(12px,env(safe-area-inset-left,0px));right:auto;transform:none;width:min(560px,calc(100% - 150px));flex-direction:column;align-items:stretch;gap:2px;padding:4px 8px}
+#qbar.low .qrow{display:flex;align-items:center;gap:6px}
+#qbar.low .qtrack{flex:1;width:auto;height:22px;margin:0 8px}
+#qbar.low .qfill{top:0;right:auto;height:auto!important;bottom:0}
+#qbar.low .qknob{left:auto;bottom:auto!important;top:50%;margin:-15px 0 0 -15px}
+#qbar.low .qpm{width:44px;height:44px;border:0;border-radius:999px;background:var(--line);color:var(--ink);font-size:22px;font-weight:700;padding:0;flex:none;line-height:1}
+#qbar.low .qnum{width:66px;flex:none}#qbar.low .qnum small{display:inline;margin-left:2px}
+body.qlow #pnav,body.qlow #botTab,body.qlow #dockTab{bottom:118px}
+body.qlow #desk{padding-bottom:190px}
 #qbar .qnum{width:44px;height:42px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:10px;padding:0;line-height:1.05}
 #qbar .qnum small{display:block;font-size:10px;font-weight:400;opacity:.7}
 #qbar .qtrack{position:relative;width:22px;height:120px;border-radius:11px;background:var(--line);touch-action:none;margin-block:6px}
@@ -521,8 +531,9 @@ const TRYS=[['v28close','v28','描き終えたら道具の窓を閉じる','ペ�
  ['v28dock','v28','描く道具の間は写真の棚を隠す','ペン・消しゴム・図形を選んでいる間は、下の写真の棚を隠して描く場所を広くします'],
  ['v30pick','v30','自前の色の窓','色の丸（虹色）を押すと、このアプリの色の窓が開きます。オフにするとiPadの色の窓に戻ります'],
  ['v30side','v30','左の縦つまみ（太さ・不透明度）','ペン・消しゴム・図形の間、画面の左に縦のつまみが出ます。数字を押すとよく使う値を選べます'],
+ ['v34low','v34','太さ・不透明度を下に横向き','左の縦つまみの代わりに、画面の下に横向きのつまみを出します（アイビスペイントと同じ形。両はしの −/＋ で1ずつ変わり、押したままで続けて変わる）'],
  ['v32hold','v32','描いている間は画面を止める','線を描いている間は、画面のスクロール（指で弾いたあとの惰性も）を止めます。描き始めにペンが飛ぶのを防ぐため']];
-const TRY={v28close:true,v28dock:true,v30pick:true,v30side:true,v32hold:true};
+const TRY={v28close:true,v28dock:true,v30pick:true,v30side:true,v32hold:true,v34low:true};
 try{Object.assign(TRY,JSON.parse(localStorage.getItem('tyk-try')||'{}'));}catch(e){}
 function setTry(k,v){TRY[k]=v;try{localStorage.setItem('tyk-try',JSON.stringify(TRY));}catch(e){}}
 let photos=[], albums=[], albumFilter='all', orgMode=false; const picked=new Set();
@@ -2033,10 +2044,13 @@ const QSIZE=[1,2,3,5,8,12,20,30,50,80],QESIZE=[4,8,16,28,48,80,120,160],QOP=[10,
 function qRange(){return tool==='eraser'?[4,160]:[1,80];}
 function qGetSize(){return tool==='eraser'?eraser.size:brush.size;}
 function qSetSize(v){if(tool==='eraser')eraser.size=v;else brush.size=v;}
-function qbarVis(){const q=$('#qbar');if(!q)return;const on=TRY.v30side&&!!work&&DRAWT.includes(tool);if(q.hidden!==!on)q.hidden=!on;if(on)qbarRender();}
-function qbarRender(){const q=$('#qbar'),op=tool!=='eraser',[a,b]=qRange(),sz=qGetSize();
-  const t=Math.log(sz/a)/Math.log(b/a);
-  q.innerHTML=`<button class="qnum" data-q="size" aria-label="太さ（押すとよく使う値）">${sz}<small>px</small></button><div class="qtrack" data-q="size" aria-label="太さ"><i class="qfill" style="height:${t*100}%"></i><i class="qknob" style="bottom:${t*100}%"></i></div>`+
+function qbarVis(){const q=$('#qbar');if(!q)return;const on=TRY.v30side&&!!work&&DRAWT.includes(tool);if(q.hidden!==!on)q.hidden=!on;
+  const low=on&&!!TRY.v34low;q.classList.toggle('low',low);document.body.classList.toggle('qlow',low);if(on)qbarRender();}
+function qbarRender(){const q=$('#qbar'),op=tool!=='eraser',[a,b]=qRange(),sz=qGetSize(),H=q.classList.contains('low');
+  const t=Math.log(sz/a)/Math.log(b/a),ou=(brush.opacity-.05)/.95;
+  if(H)q.innerHTML=`<div class="qrow"><button class="qpm" data-pm="size" data-d="-1" aria-label="細く">−</button><div class="qtrack" data-q="size" aria-label="太さ"><i class="qfill" style="width:${t*100}%"></i><i class="qknob" style="left:${t*100}%"></i></div><button class="qpm" data-pm="size" data-d="1" aria-label="太く">＋</button><button class="qnum" data-q="size" aria-label="太さ（押すとよく使う値）">${sz}<small>px</small></button></div>`+
+   (op?`<div class="qrow"><button class="qpm" data-pm="op" data-d="-1" aria-label="うすく">−</button><div class="qtrack" data-q="op" aria-label="不透明度"><i class="qfill" style="width:${ou*100}%"></i><i class="qknob" style="left:${ou*100}%"></i></div><button class="qpm" data-pm="op" data-d="1" aria-label="こく">＋</button><button class="qnum" data-q="op" aria-label="不透明度（押すとよく使う値）">${Math.round(brush.opacity*100)}<small>%</small></button></div>`:'');
+  else q.innerHTML=`<button class="qnum" data-q="size" aria-label="太さ（押すとよく使う値）">${sz}<small>px</small></button><div class="qtrack" data-q="size" aria-label="太さ"><i class="qfill" style="height:${t*100}%"></i><i class="qknob" style="bottom:${t*100}%"></i></div>`+
    (op?`<button class="qnum" data-q="op" aria-label="不透明度（押すとよく使う値）">${Math.round(brush.opacity*100)}<small>%</small></button><div class="qtrack" data-q="op" aria-label="不透明度"><i class="qfill" style="height:${(brush.opacity-.05)/.95*100}%"></i><i class="qknob" style="bottom:${(brush.opacity-.05)/.95*100}%"></i></div>`:'');
   $$('.qtrack',q).forEach(tr=>{const isSz=tr.dataset.q==='size';
     const getU=()=>{if(isSz){const[a,b]=qRange();return Math.log(qGetSize()/a)/Math.log(b/a);}return(brush.opacity-.05)/.95;};
@@ -2044,13 +2058,19 @@ function qbarRender(){const q=$('#qbar'),op=tool!=='eraser',[a,b]=qRange(),sz=qG
     /* ペンは押した所へ。指は押さえてから動かした量だけ変える（手のひらが触れても値が跳ばない）。「ペンだけで描く」の間は指を無視 */
     tr.onpointerdown=e=>{e.preventDefault();e.stopPropagation();closeQpop();if(e.pointerType==='touch'&&(UI.penOnly||(e.width||0)>40))return;
       tr.setPointerCapture(e.pointerId);const r=tr.getBoundingClientRect(),y0=e.clientY,u0=getU(),abs=e.pointerType!=='touch';
-      const fn=ev=>setU(abs?1-(ev.clientY-r.top)/r.height:u0-(ev.clientY-y0)/r.height);if(abs)fn(e);tr.onpointermove=fn;};
+      const x0=e.clientX,fn=H?(ev=>setU(abs?(ev.clientX-r.left)/r.width:u0+(ev.clientX-x0)/r.width)):(ev=>setU(abs?1-(ev.clientY-r.top)/r.height:u0-(ev.clientY-y0)/r.height));if(abs)fn(e);tr.onpointermove=fn;};
     tr.onpointerup=tr.onpointercancel=()=>{tr.onpointermove=null;};});
   $$('.qnum',q).forEach(n=>n.onclick=e=>{e.stopPropagation();qPop(n.dataset.q,n);});
+  /* −/＋：1ずつ。押したままで続けて変わる（0.4秒後から） */
+  $$('.qpm',q).forEach(bt=>{const step=()=>{const d=+bt.dataset.d;if(bt.dataset.pm==='size'){const[a,b]=qRange();qSetSize(Math.max(a,Math.min(b,qGetSize()+d)));}else brush.opacity=Math.max(.05,Math.min(1,Math.round(brush.opacity*100+d)/100));qbarUpd();qbarSoonSheet();};
+    let t1=0,t2=0;const stop=()=>{clearTimeout(t1);clearInterval(t2);};
+    bt.onpointerdown=e=>{e.preventDefault();e.stopPropagation();closeQpop();if(e.pointerType==='touch'&&(e.width||0)>40)return;step();stop();t1=setTimeout(()=>{t2=setInterval(step,70);},400);try{bt.setPointerCapture(e.pointerId);}catch(_){}};
+    bt.onpointerup=bt.onpointercancel=bt.onlostpointercapture=stop;});
 }
 function qbarUpd(){const q=$('#qbar');if(!q||q.hidden)return;const[a,b]=qRange(),sz=qGetSize(),t=Math.log(sz/a)/Math.log(b/a)*100,o=(brush.opacity-.05)/.95*100;
-  const n=$$('.qnum',q),tr=$$('.qtrack',q);if(n[0])n[0].firstChild.textContent=sz;if(tr[0]){$('.qfill',tr[0]).style.height=t+'%';$('.qknob',tr[0]).style.bottom=t+'%';}
-  if(n[1])n[1].firstChild.textContent=Math.round(brush.opacity*100);if(tr[1]){$('.qfill',tr[1]).style.height=o+'%';$('.qknob',tr[1]).style.bottom=o+'%';}}
+  const n=$$('.qnum',q),tr=$$('.qtrack',q),H=q.classList.contains('low'),put=(el,v)=>{if(H){$('.qfill',el).style.width=v+'%';$('.qknob',el).style.left=v+'%';}else{$('.qfill',el).style.height=v+'%';$('.qknob',el).style.bottom=v+'%';}};
+  if(n[0])n[0].firstChild.textContent=sz;if(tr[0])put(tr[0],t);
+  if(n[1])n[1].firstChild.textContent=Math.round(brush.opacity*100);if(tr[1])put(tr[1],o);}
 let qSheetT=0;function qbarSoonSheet(){clearTimeout(qSheetT);qSheetT=setTimeout(()=>{if(sheet==='tool'&&DRAWT.includes(tool))renderSheet();},250);}
 function closeQpop(){const o=$('#qpop');if(o)o.remove();}
 function qPop(kind,anchor){const was=$('#qpop');closeQpop();if(was&&was.dataset.k===kind)return;
@@ -2059,6 +2079,8 @@ function qPop(kind,anchor){const was=$('#qpop');closeQpop();if(was&&was.dataset.
   d.innerHTML=list.map(v=>`<button class="chip" data-v="${v}" aria-pressed="${pr(v===cur)}">${v}${kind==='op'?'%':''}</button>`).join('');
   const r=anchor.getBoundingClientRect();Object.assign(d.style,{left:(r.right+8)+'px',top:Math.max(8,r.top)+'px'});document.body.appendChild(d);
   const rr=d.getBoundingClientRect();if(rr.bottom>innerHeight-8)d.style.top=Math.max(8,innerHeight-8-rr.height)+'px';
+  /* 下の横つまみのときは、数字の上に出す */
+  if(anchor.closest('#qbar.low')){d.style.left=Math.max(8,Math.min(innerWidth-8-rr.width,r.right-rr.width))+'px';d.style.top=Math.max(8,r.top-8-rr.height)+'px';}
   $$('[data-v]',d).forEach(b=>b.onclick=()=>{const v=+b.dataset.v;if(kind==='op')brush.opacity=v/100;else qSetSize(v);closeQpop();qbarUpd();qbarSoonSheet();});
 }
 document.addEventListener('pointerdown',e=>{const o=$('#qpop');if(o&&!o.contains(e.target)&&!e.target.closest('.qnum')){closeQpop();if(e.target.closest('#desk')){e.preventDefault();e.stopPropagation();}}},true);
@@ -2077,8 +2099,8 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v33',pages:[
-`確認部屋 v32（Claudeより）
+const ROOM={ver:'v34',pages:[
+`確認部屋 v34（Claudeより）
 5分で終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
@@ -2091,6 +2113,16 @@ const ROOM={ver:'v33',pages:[
 　→ ページの一覧が開くこと
 4. もう一度「1枚」を押す
 　→ いつもの縦長の表示に戻ること`,
+`② 太さ・不透明度（下に横向き）
+1. 下の「ペン」を押し、窓を閉じる
+　→ 画面の下に横のつまみが2本
+　（上：太さ、下：不透明度）
+2. 両はしの −/＋ を押す → 1ずつ変わる
+　押したままにすると続けて変わる
+3. 数字を押す → よく使う値が上に出る
+4. 左の縦つまみの方がよければ
+　試し中の機能「太さ・不透明度を
+　下に横向き」をオフ`,
 `② 1ページ集中でなめらかか
 1.「1枚」を押してから、このページを
 　2本指で大きく拡大・縮小する
