@@ -27,13 +27,13 @@
 - 「カラー履歴」パレット：使った色が並ぶ（ふつうの画面）。いつ記録されるか：不明｜読んだ｜https://help.clip-studio.com/en-us/manual_en/090_tablet/Interface.htm ｜2026-12-01｜資料1つ
 - 消しゴムは道具の帯に別にある。透明色で描くと消しゴムと同じ｜読んだ｜https://help.clip-studio.com/en-us/manual_en/090_tablet/Using_Simple_Mode.htm ｜2026-12-01｜資料1つ
 - 取り消し：2本指タップ、やり直し：3本指タップ｜読んだ｜https://tips.clip-studio.com/en-us/articles/8194 ｜2026-12-01｜資料1つ
-- ペンだけで描く：「…」メニューで「指で描く」を切ると、ペンだけで描け、指は画面を動かす用になる（シンプルモード）｜読んだ｜https://tips.clip-studio.com/en-us/articles/8194 ｜2026-12-01｜資料1つ
+- ペンだけで描く：「…」メニューで「指で描く」を切ると、ペンだけで描け、指は画面を動かす用になる（シンプルモード）｜読んだ｜https://tips.clip-studio.com/en-us/articles/8194 ｜2026-12-01｜資料1つ｜確かめ済
 
 #### ページ・キャンバス（くわしく）
 - 複数ページの作品は「ページ管理」の窓に全ページが小さな見本で並ぶ。本の形は横に、webtoonは縦に並ぶ｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Page_Manager.htm ／ https://tips.clip-studio.com/en-us/articles/4001 ｜2026-12-01
 - 複数ページの管理はEX（上位版）の機能｜読んだ｜https://news.mynavi.jp/article/20240816-ipad/ ／ https://tips.clip-studio.com/en-us/articles/4001 ｜2026-12-01
-- ページは1つずつ開いて描く：ページ管理で見本をダブルタップで開く。「新しいタブで開く」も選べる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Opening_a_page.htm ／ https://tips.clip-studio.com/en-us/articles/540 ｜2026-12-01
-- ページの移動：「ストーリー」メニューに 前のページ・次のページ・最初・最後・ページ番号を指定。すでに開いているときは同じ画面の中身が切り替わる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Opening_a_page.htm ｜2026-12-01｜資料1つ
+- ページは1つずつ開いて描く：ページ管理で見本をダブルタップで開く。「新しいタブで開く」も選べる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Opening_a_page.htm ／ https://tips.clip-studio.com/en-us/articles/540 ｜2026-12-01｜確かめ済
+- ページの移動：「ストーリー」メニューに 前のページ・次のページ・最初・最後・ページ番号を指定。すでに開いているときは同じ画面の中身が切り替わる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Opening_a_page.htm ｜2026-12-01｜資料1つ｜確かめ済
 - ページの追加は「ページを追加」（選んだページの後ろに入る）。並べ替えは見本をドラッグ。複製もできる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Page_Manager.htm ／ https://tips.clip-studio.com/en-us/articles/540 ｜2026-12-01
 - 見本の大きさは左下の＋/−かつまみ。「ナビゲーターに合わせる」で縦に並べて全体を見渡せる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Page_Manager.htm ／ https://tips.clip-studio.com/en-us/articles/4001 ｜2026-12-01
 - iPadではページ管理の窓が場所をとる。キャンバスとタブにまとめて重ねる技があるが、閉じると元に戻る｜読んだ｜https://macfan.book.mynavi.jp/article/101105/ （2026-04）｜2026-12-01｜資料1つ

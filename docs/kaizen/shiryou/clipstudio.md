@@ -49,11 +49,11 @@
 
 ### 太さ・不透明度
 - シンプルモード：画面下の2本のつまみ（太さ・不透明度）。細かい設定は道具アイコンを2回押して開く窓｜読んだ｜https://tips.clip-studio.com/ja-jp/articles/8450?org=1 ／ https://help.clip-studio.com/en-us/manual_en/090_tablet/Tablet_interface.htm ｜2026-12-01
-- スタジオモード：「ツールスライダー」パレット（太さと不透明度のつまみ。不透明度のアイコンが今の色を表示）。Ver.3.1.0で追加、最初は画面の左下｜読んだ｜https://help.clip-studio.com/en-us/manual_en/240_brushes/Tool_Slider_palette.htm ／ https://support.clip-studio.com/en-us/faq/articles/20240038 ｜2026-12-01
+- スタジオモード：「ツールスライダー」パレット（太さと不透明度のつまみ。不透明度のアイコンが今の色を表示）。Ver.3.1.0で追加、最初は画面の左下｜読んだ｜https://help.clip-studio.com/en-us/manual_en/240_brushes/Tool_Slider_palette.htm ／ https://support.clip-studio.com/en-us/faq/articles/20240038 ｜2026-12-01｜確かめ済
 - ツールスライダーは窓の大きさで見た目が変わり、小さいときはアイコンを押すとつまみが飛び出す｜読んだ｜https://help.clip-studio.com/en-us/manual_en/240_brushes/Tool_Slider_palette.htm ／ https://help.clip-studio.com/en-us/manual_en/240_brushes/Tool_Sliders_palette.htm ｜2026-12-01
 - 「ブラシサイズ」パレット：決まった太さのボタンが並ぶ（プリセット）。今の太さを足す/消すができ、太さの順に並ぶ。上につまみも出せる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/240_brushes/Customizing_the_brush_size_palette.htm ／ https://help.clip-studio.com/en-us/manual_en/090_tablet/Using_Studio_Mode.htm ｜2026-12-01
 - ブラシサイズパレットの最初の値の一覧：不明｜—｜—｜2026-12-01
-- よく使う値の例：指描きで輪郭5〜7px、しわ3.5〜4px（スマホでの例）｜読んだ｜https://www.clipstudio.net/oekaki/archives/168201 ｜2026-12-01｜資料1つ
+- よく使う値の例：指描きで輪郭5〜7px、しわ3.5〜4px（スマホでの例）｜読んだ｜https://www.clipstudio.net/oekaki/archives/168201 ｜2026-12-01｜資料1つ｜確かめ済
 - つまみの向き・−/＋ボタン・数字を打ち込めるか：不明｜—｜—｜2026-12-01
 - エッジキーボードのキーを押しながらペンを動かすと太さが変わる設定ができる｜読んだ｜https://tips.clip-studio.com/es-es/articles/3885?org=1 ｜2026-12-01｜資料1つ
 
@@ -62,7 +62,7 @@
 - シンプルモードの色の窓：色相の輪・カラーセット・スライダー・HEX（色の番号）入力｜読んだ｜https://tips.clip-studio.com/ja-jp/articles/8450?org=1 ｜2026-12-01｜資料1つ（輪とカラーセットだけは公式ヘルプでも確認）
 - スタジオモード：色の四角を2回押す→「色の設定」窓。HEX（16進数）とRGBの数字を打ち込める｜読んだ｜https://help.clip-studio.com/en-us/manual_en/300_color/Color_Settings_Dialog.htm ／ https://tips.clip-studio.com/ja-jp/articles/8450?org=1 ｜2026-12-01
 - 「カラースライダー」パレット：左のタブでRGB・HSV・HLS・CMYK、つまみと数字で指定｜読んだ｜https://help.clip-studio.com/en-us/manual_en/300_color/Color_Slider_palette.htm ｜2026-12-01｜資料1つ
-- 「カラー履歴」パレット：新しい色が左上に入る。1列8/16/24個から選べる。消去・カラーセットへ登録ができる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/300_color/Color_History_palette.htm ／ https://tips.clip-studio.com/en-us/articles/6657 ｜2026-12-01
+- 「カラー履歴」パレット：新しい色が左上に入る。1列8/16/24個から選べる。消去・カラーセットへ登録ができる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/300_color/Color_History_palette.htm ／ https://tips.clip-studio.com/en-us/articles/6657 ｜2026-12-01｜確かめ済
 - カラー履歴に入るきっかけ（色を選んだとき/描いたとき）・何色まで残るか：不明｜—｜—｜2026-12-01
 - シンプルモードに最近の色の列があるか：不明｜—｜—｜2026-12-01
 - スポイト：指1本で長押し。丸の下半分が今の色、上半分が取る色。設定で切れる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/090_tablet/Using_Simple_Mode.htm ／ https://tips.clip-studio.com/en-us/articles/8194 ｜2026-12-01
@@ -78,25 +78,25 @@
 ### 取り消し・やり直し
 - 指2本でタップ＝取り消し、指3本でタップ＝やり直し（両モード）｜読んだ｜https://help.clip-studio.com/en-us/manual_en/750_gestures/Basic_touch_gestures.htm ／ https://help.clip-studio.com/en-us/manual_en/090_tablet/Using_Studio_Mode.htm ／ https://tips.clip-studio.com/en-us/articles/8194 ｜2026-12-01
 - ボタン：シンプルモードはキャンバスの上の矢印、スタジオモードはコマンドバー｜読んだ｜https://tips.clip-studio.com/en-us/articles/8194 ／ https://help.clip-studio.com/en-us/manual_en/090_tablet/Using_Studio_Mode.htm ｜2026-12-01
-- スタジオモードの「ヒストリー」パレット：操作の名前が古い順に並び、押すとその直後の状態に戻る｜読んだ｜https://help.clip-studio.com/en-us/manual_en/090_tablet/Tablet_interface.htm ／ https://www.clip-studio.com/site/gd_en/csp/userguide/csp_userguide/600_history_plt/600_history_plt_function.htm ｜2026-12-01
+- スタジオモードの「ヒストリー」パレット：操作の名前が古い順に並び、押すとその直後の状態に戻る｜読んだ｜https://help.clip-studio.com/en-us/manual_en/090_tablet/Tablet_interface.htm ／ https://www.clip-studio.com/site/gd_en/csp/userguide/csp_userguide/600_history_plt/600_history_plt_function.htm ｜2026-12-01｜確かめ済
 - 取り消せる回数は環境設定「パフォーマンス」で決める（1〜200）｜読んだ｜https://www.pipelinecomics.com/learncsp/undo/ ／ https://www.clip-studio.com/site/gd_en/csp/userguide/csp_userguide/600_history_plt/600_history_plt_function.htm ｜2026-12-01（1〜200の数字は資料1つ）
 - 取り消したとき画面に「何を取り消したか」が出るか：不明｜—｜—｜2026-12-01
 
 ### ページ・キャンバス
 - シンプルモード：キャンバスは一度に1つだけ。別のを開くとき未保存なら保存を聞かれる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/090_tablet/Using_Simple_Mode.htm ｜2026-12-01｜資料1つ
-- シンプルモードでの縦読み：「…」→キャンバス設定でサイズを変え、幅1600×高さ10000pxにした例｜読んだ｜https://tips.clip-studio.com/ja-jp/articles/8450?org=1 ｜2026-12-01｜資料1つ
+- シンプルモードでの縦読み：「…」→キャンバス設定でサイズを変え、幅1600×高さ10000pxにした例｜読んだ｜https://tips.clip-studio.com/ja-jp/articles/8450?org=1 ｜2026-12-01｜資料1つ｜確かめ済
 - スタジオモード：新規作成で作品の種類に「WEBTOON」を選び、幅・高さ・プリセットを決める｜読んだ｜https://help.clip-studio.com/en-us/manual_en/210_file/Creating_a_New_Canvas.htm ／ https://www.clipstudio.net/oekaki/archives/156251 ｜2026-12-01
 - WEBTOONの例のサイズ：幅690×高さ7000px。投稿先の例：LINEマンガ インディーズ 推奨幅800px／comico 幅690px・高さ約20000pxまで｜読んだ｜https://www.clipstudio.net/oekaki/archives/156251 ｜2026-12-01｜資料1つ
 - スマホ画面に映る範囲の枠を出せる（表示メニュー）。枠の外は灰色｜読んだ｜https://help.clip-studio.com/en-us/manual_en/540_comic/Webtoons.htm ／ https://www.clipstudio.net/oekaki/archives/156251 ｜2026-12-01
 - 長いキャンバスを決めた高さで縦に切って書き出せる（jpg/png、連番）。割り切れない最後の1枚は短くなる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/540_comic/Webtoons.htm ／ https://www.clipstudio.net/oekaki/archives/156251 ｜2026-12-01
 - 同じキャンバスを2つ目の窓で開いて、部分と全体を同時に見られる｜読んだ｜https://www.clipstudio.net/oekaki/archives/156251 ｜2026-12-01｜資料1つ
 - 複数ページの作品はEXだけ（PROは1枚）｜読んだ｜https://help.clip-studio.com/en-us/manual_en/210_file/Creating_a_New_Canvas.htm ／ https://support.clip-studio.com/en-us/faq/articles/20200186 ｜2026-12-01
-- 複数ページは「ページ管理」窓：全ページの小さい見本が並ぶ（本は横、WEBTOONは縦）。見本を押してページを開く。引きずって並べ替え。追加・複製・削除は「ストーリー」メニュー｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Page_Manager.htm ｜2026-12-01｜資料1つ
+- 複数ページは「ページ管理」窓：全ページの小さい見本が並ぶ（本は横、WEBTOONは縦）。見本を押してページを開く。引きずって並べ替え。追加・複製・削除は「ストーリー」メニュー｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Page_Manager.htm ｜2026-12-01｜資料1つ｜確かめ済
 - ページ管理窓は左/右/上/下/タブに置ける。iPadでは横幅を大きく取るので、キャンバスとタブにまとめるこつがある（ただし閉じると元に戻る）｜読んだ｜https://help.clip-studio.com/en-us/manual_en/570_pages/Page_Manager.htm ／ https://macfan.book.mynavi.jp/article/101105/ ｜2026-12-01
 - ページを1枚ずつ開く方式か（ページの切り替えにタブが増えるか）の正確な動き：不明｜—｜—｜2026-12-01
 
 ### 手のひら・指・ペン
-- シンプルモード：右上「…」→環境設定→「指で描く」をオフ＝ペンだけで描く（指はスクロールのまま）｜読んだ｜https://tips.clip-studio.com/en-us/articles/8194 ／ https://tips.clip-studio.com/en-us/articles/8383 ｜2026-12-01
+- シンプルモード：右上「…」→環境設定→「指で描く」をオフ＝ペンだけで描く（指はスクロールのまま）｜読んだ｜https://tips.clip-studio.com/en-us/articles/8194 ／ https://tips.clip-studio.com/en-us/articles/8383 ｜2026-12-01｜確かめ済
 - スタジオモード：コマンドバーの「指とペンで異なるツールを使用」をオン→指1本でなでると手のひら（移動）、長押しでスポイト。指の道具は変えられる｜読んだ｜https://help.clip-studio.com/en-us/manual_en/090_tablet/Using_Studio_Mode.htm ／ https://tips.clip-studio.com/en-us/articles/555 ／ https://news.mynavi.jp/article/20181230-apple_pencil/ ｜2026-12-01
 - 指2本：ドラッグで移動・ピンチで拡大縮小・ひねって回転｜読んだ｜https://help.clip-studio.com/en-us/manual_en/750_gestures/Basic_touch_gestures.htm ／ https://news.mynavi.jp/article/20181230-apple_pencil/ ｜2026-12-01（2つ目は「ジェスチャー設定がある」のみ）
 - シンプルモード：指で描くとき、描く点を指先から少しずらす設定（右利きは左上へ）｜読んだ｜https://tips.clip-studio.com/en-us/articles/9934 ｜2026-12-01｜資料1つ

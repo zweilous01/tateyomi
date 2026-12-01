@@ -11,7 +11,7 @@
 - 描き直しは requestAnimationFrame（画面の書き換え1回ごとの呼び出し）のループで、「描き直しが必要」の印が立ったときだけ行う。拡大・移動は目標の位置へ少しずつ近づける｜読んだ（ソース：easel.ts の renderLoop と doRender）｜https://github.com/bitbof/klecks/blob/main/src/app/script/klecks/ui/easel/easel.ts｜2026-12-01｜資料1つ
 - 指で投げたときの慣性スクロールも、ブラウザに任せず自前で計算している（inertia-scrolling.ts）｜読んだ（ソース）｜https://github.com/bitbof/klecks/blob/main/src/app/script/klecks/ui/easel/inertia-scrolling.ts｜2026-12-01｜資料1つ
 - 描く面（easel）は touch-action を none にして、ブラウザのスクロール・拡大を止めている｜読んだ（ソース：easel.ts の touchAction: 'none'）｜https://github.com/bitbof/klecks/blob/main/src/app/script/klecks/ui/easel/easel.ts｜2026-12-01｜資料1つ
-- getCoalescedEvents（まとめられた途中の点）があれば使い、各点の移動量を自分で計算している（ブラウザの movementX を信用しない）｜読んだ（ソース：pointer-listener.ts）｜https://github.com/bitbof/klecks/blob/main/src/app/script/bb/input/pointer-listener.ts｜2026-12-01｜資料1つ
+- getCoalescedEvents（まとめられた途中の点）があれば使い、各点の移動量を自分で計算している（ブラウザの movementX を信用しない）｜読んだ（ソース：pointer-listener.ts）｜https://github.com/bitbof/klecks/blob/main/src/app/script/bb/input/pointer-listener.ts｜2026-12-01｜資料1つ｜確かめ不可（開けない）
 - iPad でペンの pointermove が「同じ位置・同じ時刻」で重ねて来ることがあり、それを捨てている（コメント「ipad likes to do this」）｜読んだ（ソース：pointer-listener.ts）｜https://github.com/bitbof/klecks/blob/main/src/app/script/bb/input/pointer-listener.ts｜2026-12-01｜資料1つ
 - ペンで描いている最中に「マウス」として来た遅れたイベントが、ペンの線を終わらせないようにしている（Android の Firefox 向けのコメント）｜読んだ（ソース：pointer-listener.ts）｜https://github.com/bitbof/klecks/blob/main/src/app/script/bb/input/pointer-listener.ts｜2026-12-01｜資料1つ
 - Apple Pencil の筆圧の直し：「強く押さないと1にならない」「pointerdown の筆圧がいつも同じ値」の2つを補正する部品（PressureNormalizer）がある。押し始めの決まった値は0として扱い、ほかは2倍（上限あり）にする｜読んだ（ソース：pressure-normalizer.ts）｜https://github.com/bitbof/klecks/blob/main/src/app/script/bb/input/pressure-normalizer.ts｜2026-12-01｜資料1つ
@@ -33,7 +33,7 @@
 
 ### tldraw（ソース公開）
 - ソースは GitHub の tldraw/tldraw で公開｜読んだ（ソース）｜https://github.com/tldraw/tldraw｜2026-12-01｜資料1つ
-- **iOS では getCoalescedEvents を使わない**ようにしている。コメントに「iOS ではときどき getCoalescedEvents が無い」「iOS では使わない意図」とある｜読んだ（ソース：hooks/useCanvasEvents.ts の `!tlenv.isIos && ...`）｜https://github.com/tldraw/tldraw/blob/main/packages/editor/src/lib/hooks/useCanvasEvents.ts｜2026-12-01｜資料1つ
+- **iOS では getCoalescedEvents を使わない**ようにしている。コメントに「iOS ではときどき getCoalescedEvents が無い」「iOS では使わない意図」とある｜読んだ（ソース：hooks/useCanvasEvents.ts の `!tlenv.isIos && ...`）｜https://github.com/tldraw/tldraw/blob/main/packages/editor/src/lib/hooks/useCanvasEvents.ts｜2026-12-01｜資料1つ｜確かめ不可（開けない）
 - pointermove は画面全体（body）で受け、前回と同じ位置のイベントは捨てる｜読んだ（ソース：useCanvasEvents.ts）｜https://github.com/tldraw/tldraw/blob/main/packages/editor/src/lib/hooks/useCanvasEvents.ts｜2026-12-01｜資料1つ
 - ペンモード中は、ペン以外の pointercancel（はじかれた手のひら）でペンの線を止めない｜読んだ（ソース：useCanvasEvents.ts のコメント）｜https://github.com/tldraw/tldraw/blob/main/packages/editor/src/lib/hooks/useCanvasEvents.ts｜2026-12-01｜資料1つ
 - iPad で Apple Pencil をダブルタップすると小さな拡大窓が出るのを、ペンの touchstart/touchend を preventDefault して止めている｜読んだ（ソース：useFixSafariDoubleTapZoomPencilEvents.ts）｜https://github.com/tldraw/tldraw/blob/main/packages/editor/src/lib/hooks/useFixSafariDoubleTapZoomPencilEvents.ts｜2026-12-01｜資料1つ
@@ -49,8 +49,8 @@
 ## 2. ブラウザのペン入力の技術
 
 - getCoalescedEvents：ブラウザが1つの pointermove にまとめた途中の点を全部取り出せる。速く描いたときの角ばりを防ぐ。HTTPS のときだけ使える｜読んだ（文章）｜https://developer.mozilla.org/en-US/docs/Web/API/PointerEvent/getCoalescedEvents ・ https://nutrient.io/blog/using-getcoalescedevents｜2026-12-01
-- getCoalescedEvents は Safari・iOS Safari とも 18.2 から使える（18.1 まで無し）｜読んだ（対応表）｜https://caniuse.com/mdn-api_pointerevent_getcoalescedevents ・ https://bugs.webkit.org/show_bug.cgi?id=277185（iOS 版の実装、2024年7月に修正済み）｜2026-12-01
-- iOS Safari 18.2 の getCoalescedEvents は不完全で、中の点に pointerId と target が入っていない（Flutter が回避策を入れた）｜読んだ（文章）｜https://dart.googlesource.com/external/github.com/flutter/engine/+/23447c4674b0837ada66d29099147e05a695cec4 ・ https://github.com/flutter/engine/pull/56903｜2026-12-01｜※その後の版で直ったかは不明
+- getCoalescedEvents は Safari・iOS Safari とも 18.2 から使える（18.1 まで無し）｜読んだ（対応表）｜https://caniuse.com/mdn-api_pointerevent_getcoalescedevents ・ https://bugs.webkit.org/show_bug.cgi?id=277185（iOS 版の実装、2024年7月に修正済み）｜2026-12-01｜確かめ済
+- iOS Safari 18.2 の getCoalescedEvents は不完全で、中の点に pointerId と target が入っていない（Flutter が回避策を入れた）｜読んだ（文章）｜https://dart.googlesource.com/external/github.com/flutter/engine/+/23447c4674b0837ada66d29099147e05a695cec4 ・ https://github.com/flutter/engine/pull/56903｜2026-12-01｜※その後の版で直ったかは不明｜確かめ済
 - getPredictedEvents：少し先の位置の「予想」の点。描いたように見せて遅れを小さく見せる用。予想なので外れることがあり、本当の点としてためてはいけない（例でもその場の1コマだけ描く）｜読んだ（文章）｜https://developer.mozilla.org/en-US/docs/Web/API/PointerEvent/getPredictedEvents｜2026-12-01｜資料1つ
 - getPredictedEvents も Safari・iOS Safari 18.2 から使える｜読んだ（対応表）｜https://caniuse.com/mdn-api_pointerevent_getpredictedevents｜2026-12-01｜資料1つ
 - pressure（筆圧）は 0〜1。筆圧の無い機器はボタンを押している間 0.5、それ以外は 0｜読んだ（文章）｜https://developer.mozilla.org/en-US/docs/Web/API/PointerEvent/pressure ・ miniPaint の brush.js（0.5 を「筆圧なし」とみなす）｜2026-12-01
@@ -60,7 +60,7 @@
 - iPad の Safari の pointermove は Apple Pencil で約240回/秒届く（低電力モードで約120回）。ただし画面の書き換えが遅れるとイベントが落ちる、という報告｜使う人（Apple 開発者フォーラム）｜https://developer.apple.com/forums/thread/689375｜2026-12-01｜資料1つ
 - iPad の Safari で Apple Pencil Pro の pointermove で描くと、曲線が直線のつなぎ目のようになるという報告（返答なし）｜使う人（Apple 開発者フォーラム）｜https://developer.apple.com/forums/thread/776468｜2026-12-01｜資料1つ
 - フォーラムで出た利用者側のこつ：Apple Pencil の「スクリブル」を切る（pointerdown が安定する）、Safari の「60fps付近を優先」を切る、低電力モードを切る｜使う人｜https://developer.apple.com/forums/thread/689375｜2026-12-01｜資料1つ
-- getCoalescedEvents で集めた点は requestAnimationFrame でまとめて描き、指を離したら残りを描く、というやり方の勧め｜読んだ（解説ブログ）｜https://nutrient.io/blog/using-getcoalescedevents｜2026-12-01｜資料1つ
+- getCoalescedEvents で集めた点は requestAnimationFrame でまとめて描き、指を離したら残りを描く、というやり方の勧め｜読んだ（解説ブログ）｜https://nutrient.io/blog/using-getcoalescedevents｜2026-12-01｜資料1つ｜確かめ済
 
 ## 3. 描画を軽くする技術
 
@@ -68,9 +68,9 @@
 - CSS の transform で拡大するのは GPU を使うので速い。ただし「大きい canvas を縮める」より「小さい canvas を広げる」か、拡大しないのが一番よい｜読んだ（文章）｜https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas｜2026-12-01｜資料1つ
 - ほかの勧め：変わった所だけ描き直す、描く命令をまとめる、透明が要らないなら alpha:false、アニメーションは requestAnimationFrame｜読んだ（文章）｜https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas｜2026-12-01｜資料1つ
 - 画面に見えている大きさの canvas 1枚に毎回描き直す作り（Kleki）・1枚の主 canvas に描き直す作り（miniPaint）・見えている物だけ描く作り（Excalidraw）｜読んだ（ソース）｜1章の各URL｜2026-12-01
-- iOS Safari の canvas メモリの上限：全部の canvas の合計に上限があり（iOS 15 で約384MB、機種で違う）、超えると「Total canvas memory use exceeds the maximum limit」と出て、canvas が描けない・透明になる・getContext が null を返す｜読んだ（解説ブログ）・使う人（Apple 開発者フォーラム）｜https://www.pqina.nl/blog/total-canvas-memory-use-exceeds-the-maximum-limit/ ・ https://developer.apple.com/forums/thread/687866｜2026-12-01｜※数値の384MBは解説ブログのみ
-- canvas の大きさの計算：1画素4つの値（4バイト）。4096×4096 で約64MB｜読んだ（解説ブログ）｜https://www.pqina.nl/blog/total-canvas-memory-use-exceeds-the-maximum-limit/｜2026-12-01｜資料1つ
-- 対策：使い終わった canvas は幅と高さを1にして手放す（参照を外すだけでは Safari はメモリを返さないことがある）｜読んだ（解説ブログ）・読んだ（ソース：Kleki の freeCanvas）｜https://www.pqina.nl/blog/total-canvas-memory-use-exceeds-the-maximum-limit/ ・ https://github.com/bitbof/klecks/blob/main/src/app/script/bb/base/canvas.ts｜2026-12-01
+- iOS Safari の canvas メモリの上限：全部の canvas の合計に上限があり（iOS 15 で約384MB、機種で違う）、超えると「Total canvas memory use exceeds the maximum limit」と出て、canvas が描けない・透明になる・getContext が null を返す｜読んだ（解説ブログ）・使う人（Apple 開発者フォーラム）｜https://www.pqina.nl/blog/total-canvas-memory-use-exceeds-the-maximum-limit/ ・ https://developer.apple.com/forums/thread/687866｜2026-12-01｜※数値の384MBは解説ブログのみ｜確かめ済
+- canvas の大きさの計算：1画素4つの値（4バイト）。4096×4096 で約64MB｜読んだ（解説ブログ）｜https://www.pqina.nl/blog/total-canvas-memory-use-exceeds-the-maximum-limit/｜2026-12-01｜資料1つ｜確かめ済
+- 対策：使い終わった canvas は幅と高さを1にして手放す（参照を外すだけでは Safari はメモリを返さないことがある）｜読んだ（解説ブログ）・読んだ（ソース：Kleki の freeCanvas）｜https://www.pqina.nl/blog/total-canvas-memory-use-exceeds-the-maximum-limit/ ・ https://github.com/bitbof/klecks/blob/main/src/app/script/bb/base/canvas.ts｜2026-12-01｜確かめ済
 - OffscreenCanvas：DOM から切り離した canvas。worker（裏の処理）で描けるので、重い描画で画面の操作が止まりにくくなる。transferControlToOffscreen で画面の canvas を worker へ渡せる｜読んだ（文章）｜https://developer.mozilla.org/en-US/docs/Web/API/OffscreenCanvas｜2026-12-01｜資料1つ
 - OffscreenCanvas は Safari・iOS Safari 16.2〜16.x で一部、17.0 から全部対応｜読んだ（対応表）｜https://caniuse.com/offscreencanvas｜2026-12-01｜資料1つ（2d の描き方が使えるかは表で区別されておらず不明）
 - desynchronized：getContext('2d', {desynchronized:true}) で、ふつうの画面更新の流れを飛ばして描いた物を早く出す（遅れが小さくなる）。上に別の要素を重ねられない、画面がちらつく・裂ける場合がある、など注意あり｜読んだ（文章）｜https://developer.chrome.com/blog/desynchronized ・ https://developer.apple.com/forums/thread/689375（iPad での利用の勧め）｜2026-12-01

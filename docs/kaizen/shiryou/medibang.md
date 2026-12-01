@@ -11,7 +11,7 @@
 - 縦向き：色とブラシの窓は左にしまわれ、ボタンで出し入れ。横向き：色・ブラシが左、レイヤー・素材が右。左右は入れ替えできる｜読んだ｜https://news.mynavi.jp/article/20190203-apple_pencil/ ／ https://medibangpaint.com/en/tutorial/ipad/draw （色とレイヤーの左右入れ替え）｜2026-12-01
 - 横向きだとブラシ設定やレイヤーの窓がキャンバスにかぶらない、と公式が説明｜読んだ｜https://medibangpaint.com/en/tutorial/ipad/use ｜2026-12-01｜資料1つ
 - 選んでいる道具のアイコンをもう一度押すと、その道具の窓がしまわれる｜読んだ｜https://medibangpaint.com/en/tutorial/ipad/draw ｜2026-12-01｜資料1つ
-- 下の「ショートカットバー」：よく使う機能を並べる。中身は変えられる。点々をドラッグで移動、ダブルタップで開け閉め（右端を2回押すと小さくしまえる、という書き方の資料も）｜読んだ｜https://www.zrdesignlabo.com/entry/ipad_illust03_medibangpaint ／ https://news.mynavi.jp/article/20190203-apple_pencil/ ／ https://medibangpaint.com/use/2018/04/window-ios ｜2026-12-01
+- 下の「ショートカットバー」：よく使う機能を並べる。中身は変えられる。点々をドラッグで移動、ダブルタップで開け閉め（右端を2回押すと小さくしまえる、という書き方の資料も）｜読んだ｜https://www.zrdesignlabo.com/entry/ipad_illust03_medibangpaint ／ https://news.mynavi.jp/article/20190203-apple_pencil/ ／ https://medibangpaint.com/use/2018/04/window-ios ｜2026-12-01｜確かめ済
 - 取り消し・やり直し：画面の左下に矢印2つ（ショートカットバーにもある）｜読んだ｜https://medibangpaint.com/en/tutorial/ipad/other-tools-2 ／ https://www.zrdesignlabo.com/entry/ipad_illust03_medibangpaint （「画面下の矢印」）｜2026-12-01
 - 手のひら（画面を動かす道具）も左下｜読んだ｜https://medibangpaint.com/en/tutorial/ipad/other-tools-2 ｜2026-12-01｜資料1つ
 - 左側、色相のバーの下に「○px」（今の太さ）のアイコン｜読んだ｜https://medibangpaint.com/use/2019/09/brush-thickness-setting-method/ ｜2026-12-01｜資料1つ
@@ -22,10 +22,10 @@
 
 ### 太さ・不透明度
 - ブラシの窓で歯車（または下の「ブラシ設定」）→太さと不透明度のつまみ｜読んだ｜https://medibangpaint.com/en/tutorial/ipad/draw ／ https://note.com/factory4/n/n849fced1ec4c ｜2026-12-01
-- ブラシ設定の「−」「＋」は1pxずつ。つまみは15までは0.1刻み、16〜500pxは1刻み。最大500px｜読んだ｜https://medibangpaint.com/use/2019/09/brush-thickness-setting-method/ ｜2026-12-01｜資料1つ
+- ブラシ設定の「−」「＋」は1pxずつ。つまみは15までは0.1刻み、16〜500pxは1刻み。最大500px｜読んだ｜https://medibangpaint.com/use/2019/09/brush-thickness-setting-method/ ｜2026-12-01｜資料1つ｜確かめ済
 - 左の「○px」を長押し→「上下に移動してください」と出て、指を上下に動かすと太さが変わり、離すと決まる｜読んだ｜https://medibangpaint.com/use/2019/09/brush-thickness-setting-method/ ／ https://medibangpaint.com/use/2018/04/window-ios （円の上を上下に動かすと太さ・濃さ）｜2026-12-01
-- 「○px」をダブルタップ→画面下に1px刻みの巻き取り式の選び具が出て、選んで「完了」｜読んだ｜https://medibangpaint.com/use/2019/09/brush-thickness-setting-method/ ｜2026-12-01｜資料1つ
-- よく使う太さは、ブラシを複製して別のブラシとして持っておく（決まった値の一覧は無い）｜読んだ｜https://medibangpaint.com/use/2019/09/brush-thickness-setting-method/ ｜2026-12-01｜資料1つ
+- 「○px」をダブルタップ→画面下に1px刻みの巻き取り式の選び具が出て、選んで「完了」｜読んだ｜https://medibangpaint.com/use/2019/09/brush-thickness-setting-method/ ｜2026-12-01｜資料1つ｜確かめ済
+- よく使う太さは、ブラシを複製して別のブラシとして持っておく（決まった値の一覧は無い）｜読んだ｜https://medibangpaint.com/use/2019/09/brush-thickness-setting-method/ ｜2026-12-01｜資料1つ｜確かめ済
 - 不透明度の数字の入れ方・＋−：不明
 
 ### 色の窓
@@ -51,13 +51,13 @@
 - 「マンガ」の作品（複数ページ）は、ホーム→マイギャラリー→「マンガ（Comic）」タブ→右上の「＋」で作る。作るとまず4ページ入っている｜読んだ｜https://medibangpaint.com/en/use/2022/09/how-to-draw-a-manga-1-ipad-edition ／ https://news.mynavi.jp/article/20190203-apple_pencil/ ／ https://medibangpaint.com/en/use/2022/08/how-to-make-a-comic-1-iphone （iPhone版）｜2026-12-01
 - マンガ機能はメディバンのアカウントにログインしないと出てこない｜読んだ｜https://medibangpaint.com/en/ipad/faq ｜2026-12-01｜資料1つ
 - 作るときの設定に「ページの進む向き：上から下（WEB向け）」がある。ほかに新しいページの幅・高さ（例 1980×1660px）・解像度・色・背景色｜読んだ｜https://medibangpaint.com/en/use/2022/09/how-to-draw-a-manga-1-ipad-edition ｜2026-12-01｜資料1つ
-- ページは作品の「ページ一覧」に並び、1ページを押す（iPad版の解説ではダブルタップ）とそのページのキャンバスが開く＝1ページずつ開く方式｜読んだ｜https://medibangpaint.com/en/use/2022/09/how-to-draw-a-manga-1-ipad-edition ／ https://medibangpaint.com/en/use/2022/08/how-to-make-a-comic-1-iphone ｜2026-12-01
-- 別のページへ移るには、ホーム→マイギャラリー→マンガ→作品→ページ一覧でそのページをダブルタップ（描く画面の中に「次のページ」ボタンがあるという記述は見つからない）｜読んだ｜https://medibangpaint.com/en/use/2022/09/how-to-draw-a-manga-1-ipad-edition ｜2026-12-01｜資料1つ
+- ページは作品の「ページ一覧」に並び、1ページを押す（iPad版の解説ではダブルタップ）とそのページのキャンバスが開く＝1ページずつ開く方式｜読んだ｜https://medibangpaint.com/en/use/2022/09/how-to-draw-a-manga-1-ipad-edition ／ https://medibangpaint.com/en/use/2022/08/how-to-make-a-comic-1-iphone ｜2026-12-01｜確かめ済
+- 別のページへ移るには、ホーム→マイギャラリー→マンガ→作品→ページ一覧でそのページをダブルタップ（描く画面の中に「次のページ」ボタンがあるという記述は見つからない）｜読んだ｜https://medibangpaint.com/en/use/2022/09/how-to-draw-a-manga-1-ipad-edition ｜2026-12-01｜資料1つ｜確かめ済
 - ページ追加：ページ一覧の「＋」→「新しいページを追加」｜読んだ｜https://medibangpaint.com/en/use/2022/08/how-to-make-a-comic-1-iphone （iPhone版）／ https://news.mynavi.jp/article/20190203-apple_pencil/ （後から追加できる）｜2026-12-01
 - ページの並べ替えのしかた：不明
-- 縦読み（縦スクロール漫画）は「1枚の縦に長いキャンバス」で描く、と公式が説明（ページを増やすのではない）｜読んだ｜https://medibangpaint.com/en/use/2021/09/how-to-make-vertically-scrolling-cartoons ｜2026-12-01｜資料1つ
-- 縦読みの大きさの目安：幅650〜1000px。初めは高さ1200px（スマホ1画面ぶん）くらい｜読んだ｜同上｜2026-12-01｜資料1つ
-- 縦の長さはPC版で最初から2万pxまで。スマホ・タブレット版でも後から2万pxまでのばせる｜読んだ｜同上｜2026-12-01｜資料1つ
+- 縦読み（縦スクロール漫画）は「1枚の縦に長いキャンバス」で描く、と公式が説明（ページを増やすのではない）｜読んだ｜https://medibangpaint.com/en/use/2021/09/how-to-make-vertically-scrolling-cartoons ｜2026-12-01｜資料1つ｜確かめ済
+- 縦読みの大きさの目安：幅650〜1000px。初めは高さ1200px（スマホ1画面ぶん）くらい｜読んだ｜同上｜2026-12-01｜資料1つ｜確かめ済
+- 縦の長さはPC版で最初から2万pxまで。スマホ・タブレット版でも後から2万pxまでのばせる｜読んだ｜同上｜2026-12-01｜資料1つ｜確かめ済
 - のばし方（公式が初心者におすすめ）：3コマくらい描いたら「キャンバスサイズ」で基準点を上にして高さを足す（1200→2400→3600…）。下に白い所が足される。スマホ版は左下のアイコン→キャンバス設定→キャンバスサイズ｜読んだ｜同上（画面はAndroid版）｜2026-12-01｜資料1つ
 - 長いキャンバスでの移動：上から順に、拡大して1コマずつ描く（専用の「全体を見る小窓」等の説明は無い）｜読んだ｜同上｜2026-12-01｜資料1つ
 - 縦読みの描き方のこつ：1画面に1〜3コマ、横に並べるのは2コマまで、コマの間の空白で間や時間の流れを出す、セリフは短く｜読んだ｜同上｜2026-12-01｜資料1つ

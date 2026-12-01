@@ -21,7 +21,7 @@
 ## 2. 機能ごとの事実
 
 ### 太さ・不透明度
-- 太さ・流量（にじみ量）・手ぶれ補正は、ブラシを選ぶと出る「道具のオプション」のつまみで変える。つまみをドラッグするか、数字をタップして打ち込める｜読んだ｜https://helpx.adobe.com/fresco/desktop/draw-paint-animate-and-share/pixel-brushes.html ／ https://helpx.adobe.com/ee/fresco/desktop/introduction/getting-started-with-user-interface.html ｜2026-12-01
+- 太さ・流量（にじみ量）・手ぶれ補正は、ブラシを選ぶと出る「道具のオプション」のつまみで変える。つまみをドラッグするか、数字をタップして打ち込める｜読んだ｜https://helpx.adobe.com/fresco/desktop/draw-paint-animate-and-share/pixel-brushes.html ／ https://helpx.adobe.com/ee/fresco/desktop/introduction/getting-started-with-user-interface.html ｜2026-12-01｜確かめ済
 - 不透明度はブラシの所ではなく色の窓の中で変える｜読んだ｜https://helpx.adobe.com/fresco/desktop/draw-paint-animate-and-share/pixel-brushes.html ／ https://helpx.adobe.com/fresco/using/colors.html ｜2026-12-01
 - ブラシの種類で出るつまみが違う：ピクセル＝太さ・流量・補正、ライブ＝太さ・流量・水の量、ベクター＝太さ・補正（2021年）｜読んだ｜https://imore.com/adobe-fresco-basic-guide ｜2026-12-01｜資料1つ
 - つまみの丸を2回タップすると最初の値に戻る｜読んだ｜https://helpx.adobe.com/fresco/using/getting-started-with-user-interface.html ｜2026-12-01｜資料1つ
@@ -30,7 +30,7 @@
 
 ### 色の窓
 - 帯の「色の丸（カラーチップ）」をタップで色の窓。色の輪・HSB（色相・彩度・明るさ）・RGBのつまみ、不透明度｜読んだ｜https://helpx.adobe.com/fresco/using/colors.html ／ https://imore.com/adobe-fresco-basic-guide ｜2026-12-01
-- 最近使った色が並ぶ（2021年解説では色の輪の下）。何色まで・いつ記録されるか：不明｜読んだ｜https://helpx.adobe.com/fresco/using/colors.html ／ https://imore.com/adobe-fresco-basic-guide ｜2026-12-01
+- 最近使った色が並ぶ（2021年解説では色の輪の下）。何色まで・いつ記録されるか：不明｜読んだ｜https://helpx.adobe.com/fresco/using/colors.html ／ https://imore.com/adobe-fresco-basic-guide ｜2026-12-01｜確かめ済
 - 色の丸には最後に使った色（不透明度こみ）が出る｜読んだ｜https://helpx.adobe.com/fresco/using/colors.html ｜2026-12-01｜資料1つ
 - Creative Cloud ライブラリの色見本が自動で色の窓に出る｜読んだ｜https://helpx.adobe.com/fresco/using/colors.html ｜2026-12-01｜資料1つ
 - 色の番号（16進数）入力：記載が見つからない→不明
@@ -43,7 +43,7 @@
 
 ### 取り消し・やり直し
 - 上の帯に取り消し・やり直しのアイコン｜読んだ｜https://helpx.adobe.com/ee/fresco/desktop/introduction/getting-started-with-user-interface.html ／ https://helpx.adobe.com/fresco/using/simple-workspace.html ｜2026-12-01
-- しぐさ：2本指タップで取り消し、3本指タップでやり直し｜読んだ｜https://helpx.adobe.com/ro/fresco/how-to/intro-to-fresco.html ／ https://imore.com/adobe-fresco-basic-guide ｜2026-12-01
+- しぐさ：2本指タップで取り消し、3本指タップでやり直し｜読んだ｜https://helpx.adobe.com/ro/fresco/how-to/intro-to-fresco.html ／ https://imore.com/adobe-fresco-basic-guide ｜2026-12-01｜確かめ済
 - 取り消せる回数、取り消した内容の表示、取り消しの一覧：不明
 
 ### ページ・キャンバス
@@ -54,7 +54,7 @@
 - 縦長キャンバスの上限：不明（未調査）
 
 ### 手のひら・指・ペン
-- 指で描かないようにする：設定 → 入力 → タッチ → 指の設定で「ジェスチャーのみ」（2019年の掲示板）。設定後にペンで一度画面に触れると効く、という報告｜使う人｜https://community.adobe.com/t5/fresco-discussions/how-to-fresco-on-ipad-turn-off-draw-with-finger/td-p/10758767 ｜2026-12-01｜資料1つ（公式ヘルプでの確認は取れず）
+- 指で描かないようにする：設定 → 入力 → タッチ → 指の設定で「ジェスチャーのみ」（2019年の掲示板）。設定後にペンで一度画面に触れると効く、という報告｜使う人｜https://community.adobe.com/t5/fresco-discussions/how-to-fresco-on-ipad-turn-off-draw-with-finger/td-p/10758767 ｜2026-12-01｜資料1つ（公式ヘルプでの確認は取れず）｜確かめ済
 - 手のひらの誤反応の対策設定：不明
 
 ### 漫画の機能（コマ割り・吹き出し・文字）

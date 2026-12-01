@@ -17,17 +17,17 @@
 ## 2. 機能ごとの事実
 
 ### 太さ・不透明度
-- サイドバーの縦つまみ：上へ動かすと太く/濃く、下で細く/薄く。タップでその位置へ飛ぶ。つまみを押さえたまま横へ指をずらすと細かく調整できる｜読んだ｜https://help.procreate.com/procreate/handbook/interface-gestures/interface ｜2026-12-01｜資料1つ
-- 上が太さ、下が不透明度（解説ブログでは上が青いつまみ、下が灰色と説明）｜読んだ｜公式 interface（同上）／ https://minto.tech/procreate-beginner-guide/ ｜2026-12-01
-- よく使う太さ/不透明度を1つのブラシにつき最大4つ覚えさせられる：小窓の右上の＋で保存、つまみの横に短い横線の目印が出て、その近くをタップ・スライドで呼び出す｜読んだ｜https://procreate.com/insight/2022/workflow-enhancements ／ https://www.makeuseof.com/common-procreate-problems/ ｜2026-12-01
+- サイドバーの縦つまみ：上へ動かすと太く/濃く、下で細く/薄く。タップでその位置へ飛ぶ。つまみを押さえたまま横へ指をずらすと細かく調整できる｜読んだ｜https://help.procreate.com/procreate/handbook/interface-gestures/interface ｜2026-12-01｜資料1つ｜確かめ済
+- 上が太さ、下が不透明度（解説ブログでは上が青いつまみ、下が灰色と説明）｜読んだ｜公式 interface（同上）／ https://minto.tech/procreate-beginner-guide/ ｜2026-12-01｜確かめ済
+- よく使う太さ/不透明度を1つのブラシにつき最大4つ覚えさせられる：小窓の右上の＋で保存、つまみの横に短い横線の目印が出て、その近くをタップ・スライドで呼び出す｜読んだ｜https://procreate.com/insight/2022/workflow-enhancements ／ https://www.makeuseof.com/common-procreate-problems/ ｜2026-12-01｜確かめ済
 - −/＋ボタンでの増減、数字を打ち込む入力：公式・解説とも記載なし→不明｜読んだ｜公式 interface（同上）｜2026-12-01
 - 拡大縮小しても見た目の太さを保つ（ふだん）。設定で「キャンバス基準」「画面基準」にも変えられる｜読んだ｜https://help.procreate.com/procreate/handbook/5.4/actions/actions-preferences ／ 本の試し読み（「ブラシの動的なサイズ調整」）｜2026-12-01
 
 ### 色の窓
 - 右上の色の丸（今の色）をタップで色の窓。長押しで「今の色」と「1つ前の色」を入れかえ｜読んだ｜https://help.procreate.com/procreate/handbook/colors/colors-interface ／ https://www.loveleighloops.com/procreateshortcuts ｜2026-12-01
 - 窓の下にタブ5つ：ディスク（最初はこれ）・クラシック・ハーモニー・値・パレット｜読んだ｜公式 colors-interface（同上）／ 本の試し読み（目次に同じ5つ）｜2026-12-01
-- 最近の色（履歴）は最後に使った10色。新しい作品では空から始まり、11色目で一番古い色が消える。「消去」で空にできる。ディスク・クラシック・ハーモニー・値のタブに出る｜読んだ｜公式 colors-interface（同上）｜2026-12-01｜資料1つ
-- 履歴に入る「使った」の正確な時点（色を選んだ時か、描いた時か）：不明
+- 最近の色（履歴）は最後に使った10色。新しい作品では空から始まり、11色目で一番古い色が消える。「消去」で空にできる。ディスク・クラシック・ハーモニー・値のタブに出る｜読んだ｜公式 colors-interface（同上）｜2026-12-01｜資料1つ｜確かめ済
+- 履歴に入る時点：色を選んだとき（Colors are added as you select them）｜読んだ｜https://help.procreate.com/procreate/handbook/colors/colors-interface ｜2026-12-01｜資料1つ｜確かめ係が照合で見つけた
 - 色の番号（16進数）は「値」タブで入力できる｜読んだ｜公式 colors-interface（同上）｜2026-12-01｜資料1つ
 - 選んでいるパレットは、パレット以外の4タブでも窓の下に出る｜読んだ｜公式 colors-interface（同上）｜2026-12-01｜資料1つ
 - スポイト：キャンバスを長押し→動かして離すと色を取る。丸い虫めがねの上半分が新しい色、下半分が今の色。修正ボタンを押さえてタップ、または修正ボタンをタップでも出る｜読んだ｜公式 colors-interface（同上）／ 公式 interface（同上）｜2026-12-01
@@ -40,14 +40,14 @@
 
 ### 取り消し・やり直し
 - サイドバーの矢印：上が取り消し、下がやり直し。長押しで続けて実行｜読んだ｜公式 interface（同上）／ https://help.procreate.com/articles/tvicQm-undo-and-redo ｜2026-12-01
-- しぐさ：2本指タップで取り消し、3本指タップでやり直し。押さえ続けると連続。連続が始まるまでの待ち時間は環境設定で0〜1.5秒｜読んだ｜https://help.procreate.com/procreate/handbook/interface-gestures/gestures ／ https://adventureswithart.com/undo-redo-gestures-procreate/ ／ 環境設定 https://help.procreate.com/procreate/handbook/5.4/actions/actions-preferences ｜2026-12-01
+- しぐさ：2本指タップで取り消し、3本指タップでやり直し。押さえ続けると連続。連続が始まるまでの待ち時間は環境設定で0〜1.5秒｜読んだ｜https://help.procreate.com/procreate/handbook/interface-gestures/gestures ／ https://adventureswithart.com/undo-redo-gestures-procreate/ ／ 環境設定 https://help.procreate.com/procreate/handbook/5.4/actions/actions-preferences ｜2026-12-01｜確かめ済
 - 取り消せるのは最大250回。ギャラリーへ戻る・アプリを閉じると取り消しの記録は消える｜読んだ｜公式 undo-and-redo（同上）／ https://adventureswithart.com/undo-redo-gestures-procreate/ ｜2026-12-01
-- 取り消すと、画面上に何を取り消したかの知らせが出る｜読んだ｜公式 interface（同上）｜2026-12-01｜資料1つ
+- 取り消すと、画面上に何を取り消したかの知らせが出る｜読んだ｜公式 interface（同上）｜2026-12-01｜資料1つ｜確かめ済
 - 取り消しの一覧（履歴の窓）：Procreate（静止画）では記載なし→不明（姉妹アプリDreamsには履歴の窓の説明あり）｜読んだ｜https://help.procreate.com/dreams/handbook/movie-settings/history ｜2026-12-01
 
 ### ページ・キャンバス
-- ふだんはキャンバス1枚。「アクション → キャンバス → ページアシスト」を入れると複数ページに。レイヤー1枚が1ページになる（一番下のレイヤーが左はしのページ）｜読んだ｜https://help.procreate.com/procreate/handbook/page-assist/interface ／ https://fontbundles.freshdesk.com/en/support/solutions/articles/42000104039-mastering-page-assist-in-procreate-a-comprehensive-guide ｜2026-12-01
-- ページは「タイムライン」に縮小図で左→右に並ぶ。選んでいるページは青い下線。縮小図をタップで移動、帯をドラッグ/はじいて早送り｜読んだ｜公式 page-assist（同上）／ fontbundles（同上）｜2026-12-01
+- ふだんはキャンバス1枚。「アクション → キャンバス → ページアシスト」を入れると複数ページに。レイヤー1枚が1ページになる（一番下のレイヤーが左はしのページ）｜読んだ｜https://help.procreate.com/procreate/handbook/page-assist/interface ／ https://fontbundles.freshdesk.com/en/support/solutions/articles/42000104039-mastering-page-assist-in-procreate-a-comprehensive-guide ｜2026-12-01｜確かめ済
+- ページは「タイムライン」に縮小図で左→右に並ぶ。選んでいるページは青い下線。縮小図をタップで移動、帯をドラッグ/はじいて早送り｜読んだ｜公式 page-assist（同上）／ fontbundles（同上）｜2026-12-01｜確かめ済
 - タイムラインが画面の上下どちらに出るか：公式に書かれていない→不明
 - 「新しいページ」で今のページの右に白紙を足す。クイックメニューに「次のページ」「前のページ」を置くとめくれる｜読んだ｜公式 page-assist（同上）／ https://procreate.com/insight/2022/workflow-enhancements ｜2026-12-01
 - PDFを1つ読み込むと自動でページアシストで開く｜読んだ｜公式 page-assist（同上）／ fontbundles（同上）｜2026-12-01
@@ -56,7 +56,7 @@
 - キャンバスが大きいほど使えるレイヤーの数が減る｜読んだ｜公式 gallery-create（同上）／ 公式 maximum-canvas-size（同上）｜2026-12-01
 
 ### 手のひら・指・ペン
-- 「アクション → 環境設定 → ジェスチャコントロール → 一般」で指の描画を止められる（指はしぐさ専用になる）。古い版の名前は「タッチ操作を無効にする」、新しい解説では「指でのペイントを有効にする」をオフ｜読んだ｜https://help.procreate.com/procreate/handbook/5.4/actions/actions-preferences ／ https://www.loveleighloops.com/procreateshortcuts ｜2026-12-01
+- 「アクション → 環境設定 → ジェスチャコントロール → 一般」で指の描画を止められる（指はしぐさ専用になる）。古い版の名前は「タッチ操作を無効にする」、新しい解説では「指でのペイントを有効にする」をオフ｜読んだ｜https://help.procreate.com/procreate/handbook/5.4/actions/actions-preferences ／ https://www.loveleighloops.com/procreateshortcuts ｜2026-12-01｜確かめ済
 - ジェスチャコントロールでは、指先・消しゴム・スポイト・クイックシェイプ・クイックメニュー等に、どのしぐさを割り当てるか選べる。同じしぐさを2つに割り当てると黄色の警告｜読んだ｜公式 gestures ／ 公式 actions-preferences（同上）｜2026-12-01
 - 「取り消し・やり直しのしぐさを無効にする」設定もある｜読んだ｜公式 actions-preferences（同上）｜2026-12-01｜資料1つ（解説ブログ adventureswithart は「変更できない」と書いていて食い違う）
 - 手のひら対策（パームサポート 標準/細かい）：解説ブログ1つに記載あるが、今の公式ハンドブックには記載が見つからない→今もあるか不明｜読んだ｜https://blog.daisie.com/mastering-palm-support-in-procreate-tips-and-techniques ｜2026-12-01｜資料1つ
