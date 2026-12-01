@@ -27,6 +27,7 @@ textarea,input{-webkit-user-select:text;user-select:text}#qbar{position:absolute
 #qbar.low .qnum{width:66px;flex:none}#qbar.low .qnum small{display:inline;margin-left:2px}
 body.qlow #pnav,body.qlow #botTab,body.qlow #dockTab{bottom:118px}
 body.qlow #desk{padding-bottom:190px}
+body.focus1 #desk{padding-bottom:166px}/* 1ページ集中はページ全体が入る大きさなので、余分なスクロールを作らない */
 /* 道具の縦の帯（左。アイビス・クリスタ・Frescoと同じ）。上のつまみで小さくできる */
 #tstrip{position:absolute;top:8px;left:max(8px,env(safe-area-inset-left,0px));bottom:8px;z-index:7;width:60px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 #tstrip>*{pointer-events:auto}
@@ -1089,7 +1090,10 @@ function delPage(p){
 $('#addPage').onclick=()=>{pushPages();const np=newPage(false);work.pages.push(np);buildPages();setCurPage(np);markDirty();np._sec.scrollIntoView({behavior:'smooth',block:'start'});};
 
 /* ================= 拡大・縮小 ================= */
-function fitScale(){const cs=getComputedStyle(desk);return Math.min(PW,desk.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))/PW;}
+function fitScale(){const cs=getComputedStyle(desk),w=Math.min(PW,desk.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight))/PW;
+  /* 1ページ集中では、ページ全体が画面に入る大きさにする（アイビスと同じく、最初にページ全体が見える）。下のつまみの分も空ける */
+  if(UI.focus){const h=(desk.clientHeight-parseFloat(cs.paddingTop)-226)/PH;/* 下のつまみ・◀ ▶ の分（道具を変えても大きさが変わらないよう決まった量） */if(h>0.15)return Math.min(w,h);}
+  return w;}
 function applyZoom(){
   if(!work)return;scale=fitScale()*zoom;
   work.pages.forEach(p=>{if(!p._sec)return;p._sec.style.width=PW*scale+'px';p._box.style.width=PW*scale+'px';p._box.style.height=PH*scale+'px';p._in.style.transform=`scale(${scale})`;p._in.style.setProperty('--s',scale);p._in.querySelectorAll('.khit').forEach(v=>v.style.strokeWidth=(26/Math.max(scale,.05))+'px');});
@@ -1872,7 +1876,7 @@ function focusNav(moved){const n=$('#pnav');if(!n)return;const on=!!UI.focus&&!!
   if(moved&&cur.page&&cur.page._sec){applyZoom();if(!vrot&&zoom<=1.02)desk.scrollTop=0;else cur.page._box.scrollIntoView({block:'center',inline:'center'});}}
 function focusGo(d){const i=work.pages.indexOf(cur.page),p=work.pages[i+d];if(!p)return;setCurPage(p);}
 $('#focusBtn').onclick=()=>{const p=cur.page;setUI('focus',!UI.focus);toast(UI.focus?'1ページ集中：今のページだけ表示します（◀ ▶ で移動）':'全ページを縦に並べて表示します',1600);
-  if(p&&p._sec)requestAnimationFrame(()=>p._sec.scrollIntoView({block:'start'}));};
+  if(p&&p._sec)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(UI.focus&&zoom<=1.02&&!vrot){desk.scrollTop=0;desk.scrollLeft=0;}else p._sec.scrollIntoView({block:'start'});}));};
 /* 描いている途中・手のひらで触れたときは ◀ ▶ を無視する */
 $('#pnav').addEventListener('pointerdown',e=>{$('#pnav')._palm=e.pointerType==='touch'&&(e.width||0)>40;},true);
 const pnavOk=()=>!S&&!$('#pnav')._palm;
@@ -2181,14 +2185,15 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v41',pages:[
-`確認部屋 v41（Claudeより）
+const ROOM={ver:'v42',pages:[
+`確認部屋 v42（Claudeより）
 10分ほどで終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
 `① 1ページ集中
 1. 上の帯の「1枚」を押す
-　→ このページだけになること
+　→ このページだけが、全体が見える
+　大きさで出ること
 2. 下の真ん中の「▶」で次のページへ
 　「◀」で戻れること
 3. 真ん中の「2 / 10」のような番号を押す
