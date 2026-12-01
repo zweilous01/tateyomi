@@ -108,7 +108,7 @@ a.chip{color:var(--fg);text-decoration:none}
 
 #sheet .row.more .chip{font-size:13px}
 #sheet .morebox{display:grid;gap:9px;padding:9px 10px;border-radius:12px;background:var(--chip)}
-#sheet{max-height:36%;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);padding-block:6px 10px;display:grid;gap:6px;align-content:start}
+#sheet{max-height:36%;box-sizing:border-box;overflow-y:auto;background:var(--surface);border-top:1px solid var(--line);padding-block:6px 10px;display:grid;gap:6px;align-content:start}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;letter-spacing:.04em}
 .shead small{font-weight:400;color:var(--muted);margin-left:6px;letter-spacing:0;font-size:12px}
 .tbar{display:flex;gap:2px;overflow-x:auto;padding-block:4px 5px;background:var(--surface);border-top:1px solid var(--line)}
@@ -1050,7 +1050,7 @@ addEventListener('touchend',touchEnd);addEventListener('touchcancel',touchCancel
 /* ================= 道具 ================= */
 function setTool(t){
   if(t!=='lasso')commitFloat();tool=t;if(t!=='move'&&t!=='eye')lastDraw=t;
-  document.body.classList.toggle('t-move',t==='move');document.body.classList.toggle('t-draw',t!=='move');
+  document.body.classList.toggle('t-move',t==='move');document.body.classList.toggle('t-draw',t!=='move');if(typeof UI!=='undefined')dockVis();
   $$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===t)));
   if(t!=='move')objSel=false;updSel();
 }
@@ -1094,7 +1094,7 @@ function startStroke(e,p){
   if(tool==='eye'||tool==='fill'){S={kind:'tap',p,pt,pid:e.pointerId};return;}
   const l=ensureRaster(p);if(!l)return;
   pushRaster(l);try{p._in.setPointerCapture(e.pointerId);}catch(_){}
-  const w=widthFor(e);S={kind:tool,p,l,pid:e.pointerId,pts:[pt],sm:pt,p0:pt,lastW:w};
+  const w=widthFor(e);S={kind:tool,p,l,pid:e.pointerId,pts:[pt],sm:pt,p0:pt,lastW:w,ptype:e.pointerType,cx0:e.clientX,cy0:e.clientY};
   if(tool==='eraser'){const g=l.canvas.getContext('2d');prepCtx(g,eraser.size,'#000');g.globalCompositeOperation='destination-out';dot(g,pt,eraser.size);S.g=g;S.lastW=eraser.size;return;}
   p._in.insertBefore(live,l._node.nextSibling);live.style.opacity=l.opacity*brush.opacity;live.style.mixBlendMode=l.blend||'normal';
   const g=live.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,live.width,live.height);prepCtx(g,w,brush.color);
@@ -1131,7 +1131,10 @@ function endStroke(e){
   if(s.kind==='qline')qlineDraw(toLocal(e,s.p));
   if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';
   else{const lg=s.l.canvas.getContext('2d');lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.globalAlpha=brush.opacity;lg.drawImage(live,0,0);lg.globalAlpha=1;clearLive();}
-  s.l.ver++;S=null;markDirty();railSoon();if(sheet==='layers')renderSheet();
+  s.l.ver++;S=null;markDirty();railSoon();
+  /* 描き終えたら道具の窓を閉じる（クリスタのポップアップ・Procreateのブラシ設定と同じ。道具のボタンをもう一度押すと開く）
+     Apple Pencilの線か、指でもある程度の長さを描いたときだけ。描く場所の真ん中がずれないように押さえる */
+  if(sheet==='tool'&&(s.ptype==='pen'||Math.hypot(e.clientX-s.cx0,e.clientY-s.cy0)>24)){const c=deskCenter();holdView(c.x,c.y,()=>{sheet=null;renderSheet();applyZoom();},s.p);}
 }
 function cancelStroke(){if(!S)return;const s=S;S=null;clearTimeout(s.qt);if(s.kind==='pan')return;
   if(s.kind==='lasso'){clearLive();return;}
@@ -1582,7 +1585,8 @@ function wireChips(name,fn){$$(`[data-${name}]`,sheetEl).forEach(b=>b.onclick=()
 const toneChips=()=>`<div class="row"><span class="lbl">トーンの濃さ</span>${chips('tone',TONES.map(t=>[t,Math.round(t*100)+'%']),brush.tone)}</div>`;
 
 function renderSheet(){
-  railSoon();dockSoon();
+  if(sheet!=='photos'&&orgMode){orgMode=false;picked.clear();}
+  railSoon();dockVis();dockSoon();
   $$('[data-act]').forEach(b=>b.setAttribute('aria-pressed',pr(b.dataset.act===sheet)));
   sheetEl.hidden=!sheet;if(!sheet||!work){sheetEl.innerHTML='';return;}
   ({tool:toolSheet,layers:layerSheet,photos:photoSheet,material:materialSheet,export:exportSheet,script:scriptSheet,pages:pagesSheet})[sheet]();
@@ -1715,12 +1719,16 @@ function setUI(k,v){UI[k]=v;try{localStorage.setItem('tyk-ui',JSON.stringify(UI)
 function applyUI(){
   $('#editor .top').hidden=!UI.top;$('#topTab').hidden=UI.top;
   $('.tbar').hidden=!UI.bot;$('#botTab').hidden=UI.bot;if(!UI.bot&&sheet){sheet=null;renderSheet();}
-  $('#dock').hidden=!UI.dock||!UI.bot;$('#dockTab').hidden=UI.dock||!UI.bot;$('#botTab').style.left='';
+  dockVis();$('#botTab').style.left='';
   dockSoon();requestAnimationFrame(applyZoom);
 }
 $('#topFold').onclick=()=>setUI('top',false);$('#topTab').onclick=()=>setUI('top',true);
 $('#botFold').onclick=()=>setUI('bot',false);$('#botTab').onclick=()=>setUI('bot',true);
 $('#dockTab').onclick=()=>setUI('dock',true);
+/* 設定の窓が開いている間は写真の棚を隠す（描く場所を広く。窓を閉じると戻る） */
+/* 描く道具（ペン・消しゴム・図形）のあいだも隠す：描き終えて窓が閉じたところに棚が出て、写真を押し間違えないように */
+const DRAWT=['pen','eraser','line'];
+function dockVis(){const off=!UI.dock||!UI.bot,d=$('#dock'),busy=!!sheet||DRAWT.includes(tool),h=off||busy;if(d.hidden!==h){d.hidden=h;if(!h)dockSoon();}$('#dockTab').hidden=!off||!UI.bot||busy;}
 let dockQ=0;function dockSoon(){if(dockQ)return;dockQ=requestAnimationFrame(()=>{dockQ=0;renderDock();});}
 function renderDock(){
   const d=$('#dock');if(d.hidden||!work)return;
