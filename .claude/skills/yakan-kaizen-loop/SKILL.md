@@ -33,7 +33,8 @@ description: タテ読み漫画工房の改良（決まった時間枠で、ジ�
 - `docs/kaizen/shiryou/`。アイビスペイントの画面は、ジヘッドさんの録画（2026-12-01）と本の試し読みで分かったことを入れてある
 
 ## 基準のアプリの候補（部品 重みづけで重みを決める）
-iPadのお絵描き・漫画アプリを広く集める。たとえば：アイビスペイント、CLIP STUDIO PAINT、Procreate、メディバンペイント、Adobe Fresco、Sketchbook、Infinite Painter、ArtStudio Pro、Concepts など。
+お絵描き・漫画アプリを、**iPad用に限らず**広く集める（パソコン専用も入れる）。たとえば：アイビスペイント、CLIP STUDIO PAINT（パソコン版・EXも）、Procreate、メディバンペイント、Adobe Photoshop、Adobe Fresco、Sketchbook、Infinite Painter、ArtStudio Pro、Concepts など（パソコン側の候補は調べる回で数字を見て決める）。
+パソコンにしかない機能は、iPadの指・ペンの操作に置きかえられないかを考える（部品 重みづけ）。
 重みは数字を調べてから決める（決めつけない）。
 漫画・縦読み向けのアプリ（ジャンプPAINT等・要確認）も候補に入れる。作り方の資料として、中身が公開されているWebのお絵描きアプリも見る。縦読み漫画の機能（コマ・吹き出し・ページ）は、漫画機能のあるアプリ（クリスタ・アイビスペイント・メディバン等）を見る。
 

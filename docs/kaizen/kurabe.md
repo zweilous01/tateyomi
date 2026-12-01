@@ -14,6 +14,7 @@
 | Adobe Fresco | 中 | 3 | 数字は不明（仮）。fresco.md |
 | **合計** | | **36** | 3割＝10.8／6割＝21.6 |
 - Sketchbook・Infinite Painter・ArtStudio Pro は今回調べていないので外した（調べたら足す）
+- **パソコン用のアプリをまだ調べていない**（2026-12-01 ジヘッドさんの指摘）。Photoshop・クリスタのパソコン版（EX）などを次の調べる回で足し、重みにも数える。足したら割合と判定を計算し直す
 - 作り方の資料（多数決には入れない）：Kleki・miniPaint・Excalidraw・tldraw・perfect-freehand（tsukurikata.md）
 
 ## 機能の表
