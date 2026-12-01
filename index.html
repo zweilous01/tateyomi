@@ -27,6 +27,19 @@ textarea,input{-webkit-user-select:text;user-select:text}#qbar{position:absolute
 #qbar.low .qnum{width:66px;flex:none}#qbar.low .qnum small{display:inline;margin-left:2px}
 body.qlow #pnav,body.qlow #botTab,body.qlow #dockTab{bottom:118px}
 body.qlow #desk{padding-bottom:190px}
+/* 道具の縦の帯（左。アイビス・クリスタ・Frescoと同じ）。上のつまみで小さくできる */
+#tstrip{position:absolute;top:8px;left:max(8px,env(safe-area-inset-left,0px));bottom:8px;z-index:7;width:60px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+#tstrip>*{pointer-events:auto}
+#tstrip .tsmin{width:44px;height:30px;border-radius:10px 10px 0 0;background:var(--surface);border:1px solid var(--line);border-bottom:0;color:var(--muted)}
+#tsIn{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:60px;max-height:calc(100% - 30px);overflow-y:auto;padding:4px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0 / .12)}
+#tsIn .tb{flex:none;min-width:0;width:56px;margin-inline:auto;min-height:46px;font-size:9.5px}
+#tsIn .sep{display:block;height:1px;width:40px;margin:3px auto;background:var(--line)}
+#tsIn .sep:last-child{display:none}
+#tsTab{position:absolute;top:8px;left:max(8px,env(safe-area-inset-left,0px));z-index:7;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);font-size:11px;font-weight:700;box-shadow:0 4px 14px rgb(0 0 0 / .12);padding:0}
+body.strip .tbar,body.strip #botTab{display:none!important}
+body.strip-open #desk{padding-left:calc(max(8px,env(safe-area-inset-left,0px)) + 66px)}
+body.strip-open #qbar:not(.low){left:calc(max(8px,env(safe-area-inset-left,0px)) + 66px)}
+body.strip-open #botTab,body.strip-open #dockTab{left:calc(max(10px,env(safe-area-inset-left,0px)) + 66px)}
 #qbar .qnum{width:44px;height:42px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:10px;padding:0;line-height:1.05}
 #qbar .qnum small{display:block;font-size:10px;font-weight:400;opacity:.7}
 #qbar .qtrack{position:relative;width:22px;height:120px;border-radius:11px;background:var(--line);touch-action:none;margin-block:6px}
@@ -72,7 +85,7 @@ body.qlow #desk{padding-bottom:190px}
 
 html,body{height:100%}
 body{background:var(--desk);color:var(--fg);font-family:var(--f-ui);overflow:hidden}
-.view{height:100%;display:flex;flex-direction:column}
+.view{height:100%;width:100%;display:flex;flex-direction:column}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -355,6 +368,8 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
     </aside>
     <button id="railTab" aria-label="レイヤーの帯を出す" hidden></button>
     <div id="qbar" hidden aria-label="太さと不透明度"></div>
+    <aside id="tstrip" hidden aria-label="道具の帯"><button class="ib tsmin" id="tsMin" aria-label="道具の帯を小さくする" data-ic="chevL"></button><div id="tsIn"></div></aside>
+    <button id="tsTab" hidden aria-label="道具の帯を出す">道具</button>
     <button class="unfold" id="topTab" hidden data-ic="chev">上の帯</button>
     <button class="unfold" id="botTab" hidden data-ic="chevU">道具</button>
     <button class="unfold" id="dockTab" hidden data-ic="photo">写真の棚</button>
@@ -445,7 +460,7 @@ const ICONS={
   plus:'M12 5v14M5 12h14', minus:'M5 12h14',
   copy:'M8 8h11v11H8zM5 16V5h11', trash:'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
   phone:'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2',
-  merge:'M12 4v10M7 9l5 5 5-5M5 19h14', close:'M6 6l12 12M18 6L6 18', chev:'M6 9l6 6 6-6', chevR:'M9 6l6 6-6 6', chevU:'M6 15l6-6 6 6',
+  merge:'M12 4v10M7 9l5 5 5-5M5 19h14', close:'M6 6l12 12M18 6L6 18', chev:'M6 9l6 6 6-6', chevR:'M9 6l6 6-6 6', chevL:'M15 6l-6 6 6 6', chevU:'M6 15l6-6 6 6',
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -530,10 +545,11 @@ const eraser={size:28}; let shape='line', fillKind='color', recent=[];
 const TRYS=[['v28close','v28','描き終えたら道具の窓を閉じる','ペン・消しゴム・図形の窓は、描き終えると自動で閉じます（道具のボタンをもう一度押すと開く）'],
  ['v28dock','v28','描く道具の間は写真の棚を隠す','ペン・消しゴム・図形を選んでいる間は、下の写真の棚を隠して描く場所を広くします'],
  ['v30pick','v30','自前の色の窓','色の丸（虹色）を押すと、このアプリの色の窓が開きます。オフにするとiPadの色の窓に戻ります'],
- ['v30side','v30','左の縦つまみ（太さ・不透明度）','ペン・消しゴム・図形の間、画面の左に縦のつまみが出ます。数字を押すとよく使う値を選べます'],
+ ['v30side','v30','太さ・不透明度のつまみ','ペン・消しゴム・図形の間、太さ・不透明度のつまみがいつも出ます（左に縦。下の「下に横向き」がオンなら下に横）。数字を押すとよく使う値を選べます'],
  ['v34low','v34','太さ・不透明度を下に横向き','左の縦つまみの代わりに、画面の下に横向きのつまみを出します（アイビスペイントと同じ形。両はしの −/＋ で1ずつ変わり、押したままで続けて変わる）'],
+ ['v35strip','v35','道具の縦の帯','下の帯の道具を、画面の左の縦の帯に移します（アイビスペイントと同じ）。帯の上の「＜」で小さくでき、「道具」で戻せます'],
  ['v32hold','v32','描いている間は画面を止める','線を描いている間は、画面のスクロール（指で弾いたあとの惰性も）を止めます。描き始めにペンが飛ぶのを防ぐため']];
-const TRY={v28close:true,v28dock:true,v30pick:true,v30side:true,v32hold:true,v34low:true};
+const TRY={v28close:true,v28dock:true,v30pick:true,v30side:true,v32hold:true,v34low:true,v35strip:true};
 try{Object.assign(TRY,JSON.parse(localStorage.getItem('tyk-try')||'{}'));}catch(e){}
 function setTry(k,v){TRY[k]=v;try{localStorage.setItem('tyk-try',JSON.stringify(TRY));}catch(e){}}
 let photos=[], albums=[], albumFilter='all', orgMode=false; const picked=new Set();
@@ -1790,16 +1806,25 @@ function imageSheet(l){
   $('#oDup',sheetEl).onclick=dupLayer;twoTap($('#oDel',sheetEl),delLayer,'もう一度で削除');
 }
 /* ================= 帯のたたみ・写真の棚 ================= */
-const UI={top:true,bot:true,dock:true,focus:false};
+const UI={top:true,bot:true,dock:true,focus:false,stripMin:false};
 try{Object.assign(UI,JSON.parse(localStorage.getItem('tyk-ui')||'{}'));}catch(e){}
 function setUI(k,v){UI[k]=v;try{localStorage.setItem('tyk-ui',JSON.stringify(UI));}catch(e){}applyUI();}
 function applyUI(){
-  applyFocus();
+  applyFocus();applyStrip();
   $('#editor .top').hidden=!UI.top;$('#topTab').hidden=UI.top;
   $('.tbar').hidden=!UI.bot;$('#botTab').hidden=UI.bot;if(!UI.bot&&sheet){sheet=null;renderSheet();}
   dockVis();$('#botTab').style.left='';
   dockSoon();requestAnimationFrame(applyZoom);
 }
+/* ================= 道具の縦の帯（試し中） ================= */
+const TB_ITEMS=[...$('.tbar').children].filter(c=>c.id!=='botFold');
+function applyStrip(){const on=!!TRY.v35strip,min=!!UI.stripMin,inn=$('#tsIn'),tb=$('.tbar'),fold=$('#botFold');
+  if(on&&TB_ITEMS[0].parentNode!==inn)TB_ITEMS.forEach(c=>inn.appendChild(c));
+  if(!on&&TB_ITEMS[0].parentNode!==tb)TB_ITEMS.forEach(c=>tb.insertBefore(c,fold));
+  document.body.classList.toggle('strip',on);document.body.classList.toggle('strip-open',on&&!min);
+  $('#tstrip').hidden=!on||min;$('#tsTab').hidden=!on||!min;}
+$('#tsMin').onclick=()=>{setUI('stripMin',true);};$('#tsTab').onclick=()=>{setUI('stripMin',false);};
+
 /* ================= 1ページ集中 ================= */
 /* ふつうは全ページを縦につなげて表示。「1枚」ボタンで今のページだけにする（クリスタ・アイビスと同じく1枚ずつ描く） */
 function applyFocus(){const on=!!UI.focus;document.body.classList.toggle('focus1',on);const b=$('#focusBtn');if(b)b.setAttribute('aria-pressed',String(on));focusNav();}
@@ -2093,14 +2118,14 @@ function openTry(){
   <div class="tryrow"><div><b>線を引いて止めると直線</b><small>v25・ペンの窓の「止めると直線（仮）」でオン・オフします</small></div></div>
   <div class="crow"><span style="flex:1"></span><button class="chip go" id="tryOk">閉じる</button></div></div>`;
   document.body.appendChild(bg);
-  $$('[data-k]',bg).forEach(b=>b.onclick=()=>{const k=b.dataset.k;setTry(k,!TRY[k]);b.setAttribute('aria-pressed',pr(!!TRY[k]));b.textContent=TRY[k]?'オン':'オフ';});
+  $$('[data-k]',bg).forEach(b=>b.onclick=()=>{const k=b.dataset.k;setTry(k,!TRY[k]);if(work)applyUI();b.setAttribute('aria-pressed',pr(!!TRY[k]));b.textContent=TRY[k]?'オン':'オフ';});
   $('#tryOk',bg).onclick=()=>bg.remove();bg.onclick=e=>{if(e.target===bg)bg.remove();};
 }
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v34',pages:[
-`確認部屋 v34（Claudeより）
+const ROOM={ver:'v35',pages:[
+`確認部屋 v35（Claudeより）
 5分で終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
@@ -2113,6 +2138,14 @@ const ROOM={ver:'v34',pages:[
 　→ ページの一覧が開くこと
 4. もう一度「1枚」を押す
 　→ いつもの縦長の表示に戻ること`,
+`③ 道具の縦の帯
+1. 道具（移動・ペン・消しゴム…）が
+　画面の左の縦の帯にあること
+2. 帯の上の「＜」を押す → 小さくなり
+　ページが広く見えること
+3. 左上の「道具」を押す → 帯が戻ること
+4. 下の帯の方がよければ試し中の機能
+「道具の縦の帯」をオフ`,
 `② 太さ・不透明度（下に横向き）
 1. 下の「ペン」を押し、窓を閉じる
 　→ 画面の下に横のつまみが2本
