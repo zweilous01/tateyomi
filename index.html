@@ -20,7 +20,7 @@ textarea,input{-webkit-user-select:text;user-select:text}#qbar{position:absolute
 /* 下に横向き（アイビスペイントと同じ形）：− つまみ ＋ 数字 を2行 */
 #qbar.low{top:auto;bottom:12px;left:max(12px,env(safe-area-inset-left,0px));right:auto;transform:none;width:min(560px,calc(100% - 150px));flex-direction:column;align-items:stretch;gap:2px;padding:4px 8px}
 #qbar.low .qrow{display:flex;align-items:center;gap:6px}
-#qbar.low .qtrack{flex:1;width:auto;height:22px;margin:0 8px}
+#qbar.low .qtrack{flex:1;width:auto;height:22px;margin:0 18px}/* つまみ（30px）が端で −/＋ にかからないように */
 #qbar.low .qfill{top:0;right:auto;height:auto!important;bottom:0}
 #qbar.low .qknob{left:auto;bottom:auto!important;top:50%;margin:-15px 0 0 -15px}
 #qbar.low .qpm{width:44px;height:44px;border:0;border-radius:999px;background:var(--line);color:var(--ink);font-size:22px;font-weight:700;padding:0;flex:none;line-height:1}
@@ -2185,8 +2185,8 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v42',pages:[
-`確認部屋 v42（Claudeより）
+const ROOM={ver:'v43',pages:[
+`確認部屋 v43（Claudeより）
 10分ほどで終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
