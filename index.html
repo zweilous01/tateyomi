@@ -50,6 +50,7 @@ body.strip-open #botTab,body.strip-open #dockTab{left:calc(max(10px,env(safe-are
 #qbar .qknob{position:absolute;left:50%;width:30px;height:30px;margin:0 0 -15px -15px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 4px rgb(0 0 0 / .25);pointer-events:none}
 #qpop{position:fixed;z-index:70;display:grid;grid-template-columns:repeat(2,auto);gap:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgb(0 0 0 / .2)}
 #qpop .chip{min-width:56px;min-height:44px;justify-content:center}
+#qpop .qin{width:56px;height:44px;box-sizing:border-box;font-size:16px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg)}
 #cpop .chip{min-height:44px}
 #cpop,#trypop{position:fixed;inset:0;z-index:65;background:rgb(0 0 0 / .25);display:grid;place-items:end center;padding:16px;touch-action:none}
 #cpop .cbox,#trypop .cbox{width:min(340px,100%);background:var(--surface);border-radius:16px;padding:12px;display:grid;gap:10px;box-shadow:0 10px 30px rgb(0 0 0 / .3);margin-bottom:60px}
@@ -2136,12 +2137,15 @@ function closeQpop(){const o=$('#qpop');if(o)o.remove();}
 function qPop(kind,anchor){const was=$('#qpop');closeQpop();if(was&&was.dataset.k===kind)return;
   const list=kind==='op'?QOP:(tool==='eraser'?QESIZE:QSIZE),cur=kind==='op'?Math.round(brush.opacity*100):qGetSize();
   const d=document.createElement('div');d.id='qpop';d.dataset.k=kind;
-  d.innerHTML=list.map(v=>`<button class="chip" data-v="${v}" aria-pressed="${pr(v===cur)}">${v}${kind==='op'?'%':''}</button>`).join('');
+  /* 数字を打って直接決める欄（アイビス Ver.13 と同じ）＋よく使う値 */
+  d.innerHTML=`<input class="qin" type="number" inputmode="decimal" aria-label="${kind==='op'?'不透明度（%）':'太さ（px）'}を数字で" value="${cur}"><button class="chip go qok">決定</button>`+list.map(v=>`<button class="chip" data-v="${v}" aria-pressed="${pr(v===cur)}">${v}${kind==='op'?'%':''}</button>`).join('');
   const r=anchor.getBoundingClientRect();Object.assign(d.style,{left:(r.right+8)+'px',top:Math.max(8,r.top)+'px'});document.body.appendChild(d);
   const rr=d.getBoundingClientRect();if(rr.bottom>innerHeight-8)d.style.top=Math.max(8,innerHeight-8-rr.height)+'px';
   /* 下の横つまみのときは、数字の上に出す */
   if(anchor.closest('#qbar.low')){d.style.left=Math.max(8,Math.min(innerWidth-8-rr.width,r.right-rr.width))+'px';d.style.top=Math.max(8,r.top-8-rr.height)+'px';}
-  $$('[data-v]',d).forEach(b=>b.onclick=()=>{const v=+b.dataset.v;if(kind==='op')brush.opacity=v/100;else qSetSize(v);closeQpop();qbarUpd();qbarSoonSheet();});
+  const setV=v=>{if(!Number.isFinite(v))return;if(kind==='op')brush.opacity=Math.max(5,Math.min(100,Math.round(v)))/100;else{const[a,b]=qRange();qSetSize(Math.max(a,Math.min(b,Math.round(v))));}closeQpop();qbarUpd();qbarSoonSheet();};
+  $$('[data-v]',d).forEach(b=>b.onclick=()=>setV(+b.dataset.v));
+  const qin=$('.qin',d);$('.qok',d).onclick=()=>setV(parseFloat(qin.value));qin.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();setV(parseFloat(qin.value));}};
 }
 document.addEventListener('pointerdown',e=>{const o=$('#qpop');if(o&&!o.contains(e.target)&&!e.target.closest('.qnum')){closeQpop();if(e.target.closest('#desk')){e.preventDefault();e.stopPropagation();}}},true);
 
@@ -2159,9 +2163,9 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v38',pages:[
-`確認部屋 v38（Claudeより）
-5分で終わります。1ページずつ下へ。
+const ROOM={ver:'v39',pages:[
+`確認部屋 v39（Claudeより）
+10分ほどで終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
 `① 1ページ集中
@@ -2169,10 +2173,21 @@ const ROOM={ver:'v38',pages:[
 　→ このページだけになること
 2. 下の真ん中の「▶」で次のページへ
 　「◀」で戻れること
-3. 真ん中の「2 / 5」を押す
+3. 真ん中の「2 / 10」のような番号を押す
 　→ ページの一覧が開くこと
 4. もう一度「1枚」を押す
 　→ いつもの縦長の表示に戻ること`,
+`② 太さ・不透明度（下に横向き）
+1. 左の帯の「ペン」を押し、窓を閉じる
+　→ 画面の下に横のつまみが2本
+　（上：太さ、下：不透明度）
+2. 両はしの −/＋ を押す → 1ずつ変わる
+　押したままにすると続けて変わる
+3. 数字を押す → 数字を打つ欄と
+　よく使う値が上に出る（打って「決定」）
+4. 左の縦つまみの方がよければ
+　試し中の機能「太さ・不透明度を
+　下に横向き」をオフ`,
 `③ 道具の縦の帯
 1. 道具（移動・ペン・消しゴム…）が
 　画面の左の縦の帯にあること
@@ -2181,16 +2196,6 @@ const ROOM={ver:'v38',pages:[
 3. 左上の「道具」を押す → 帯が戻ること
 4. 下の帯の方がよければ試し中の機能
 「道具の縦の帯」をオフ`,
-`② 太さ・不透明度（下に横向き）
-1. 下の「ペン」を押し、窓を閉じる
-　→ 画面の下に横のつまみが2本
-　（上：太さ、下：不透明度）
-2. 両はしの −/＋ を押す → 1ずつ変わる
-　押したままにすると続けて変わる
-3. 数字を押す → よく使う値が上に出る
-4. 左の縦つまみの方がよければ
-　試し中の機能「太さ・不透明度を
-　下に横向き」をオフ`,
 `④ 長押しでスポイト
 1. ペンで、このページに赤い線を描く
 2. 黒を選び、白い所をペンで押したまま
@@ -2214,12 +2219,12 @@ const ROOM={ver:'v38',pages:[
 　→「取り消し：消しゴム」と出ること
 3. 3本指でタップ
 　→「やり直し：消しゴム」と出ること`,
-`② 1ページ集中でなめらかか
+`⑦ 1ページ集中でなめらかか
 1.「1枚」を押してから、このページを
 　2本指で大きく拡大・縮小する
 2. 縦長の表示（「1枚」オフ）のときより
 　かくつきが少ないか教えてください`,
-`③ 描き始めにペンが飛ばないか
+`⑧ 描き始めにペンが飛ばないか
 1. 縦長の表示で、指で画面をはじいて
 　スクロールさせる
 2. 止まりきる前に、ペンで線を描く
@@ -2227,7 +2232,7 @@ const ROOM={ver:'v38',pages:[
 （描いている間は画面が止まります。
 　合わなければ試し中の機能
 　「描いている間は画面を止める」をオフ）`,
-`④ 速く描いた線
+`⑨ 速く描いた線
 1. ペンでくるくると速く円を描く
 　→ 角ばったり、とんでもない所へ
 　線が伸びたりしないこと
