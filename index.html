@@ -64,6 +64,12 @@ body.strip-open #botTab,body.strip-open #dockTab{left:calc(max(10px,env(safe-are
 .cold,.cnow{width:42px;height:42px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;padding:0}
 .cold span,.cnow span{font-size:10px;background:rgb(255 255 255 / .8);color:#222;border-radius:4px;padding:0 3px}
 .chex{font-size:12px;font-variant-numeric:tabular-nums;opacity:.75}
+/* 色の窓の中のパレット（アイビス・Procreate・クリスタと同じく、窓の中で升目から選べる） */
+.cpal{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.cpal button{height:40px;border-radius:10px;border:1px solid rgb(0 0 0 / .15);padding:0}
+.cpal button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--accent)}
+.cpal .lbl{grid-column:1/-1;font-size:11px;opacity:.7;margin-top:2px}
+.chexin{width:86px;height:36px;font-size:13px;font-variant-numeric:tabular-nums;border:1px solid var(--line);border-radius:8px;padding:0 6px;background:var(--surface);color:var(--fg)}
 .tryrow{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}
 .tryrow small{display:block;font-size:12px;opacity:.75}
 .tryrow .chip{min-width:64px;justify-content:center}
@@ -2058,14 +2064,20 @@ function openPicker(init,onOk){
   bg.innerHTML=`<div class="cbox" role="dialog" aria-label="色を作る"><div class="chd"><b>色を作る</b><small>外を押すと、今の色のまま閉じます</small></div>
   <div class="csv"><canvas width="280" height="180"></canvas><i class="cdot"></i></div>
   <div class="chue"><i class="cdot"></i></div>
-  <div class="crow"><button class="cold" aria-label="前の色に戻す"><span>↶前</span></button><span class="cnow"><span>今</span></span><span class="chex"></span><span style="flex:1"></span><button class="chip" id="cpNo">やめる</button><button class="chip go" id="cpOk">決定</button></div></div>`;
+  <div class="cpal">${PALETTE.map(c=>`<button data-pc="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}${recent.length?`<span class="lbl">最近の色</span>${recent.slice(0,6).map(c=>`<button data-pc="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}`:''}</div>
+  <div class="crow"><button class="cold" aria-label="前の色に戻す"><span>↶前</span></button><span class="cnow"><span>今</span></span><input class="chexin" aria-label="色の番号（例 #ff88aa）" maxlength="7" autocomplete="off" spellcheck="false"><span style="flex:1"></span><button class="chip" id="cpNo">やめる</button><button class="chip go" id="cpOk">決定</button></div></div>`;
   document.body.appendChild(bg);
   PK={bg,h:c.h,s:c.s,v:c.v,old,onOk};
   const sv=$('.csv',bg),hu=$('.chue',bg);$('.cold',bg).style.background=old;
   const drag=(el,fn)=>{el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);fn(e);el.onpointermove=fn;};el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null;};};
-  drag(sv,e=>{const r=sv.getBoundingClientRect();PK.s=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));PK.v=1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));pkPaint();});
-  drag(hu,e=>{const r=hu.getBoundingClientRect();PK.h=Math.min(359.9,Math.max(0,(e.clientX-r.left)/r.width*360));pkPaint(true);});
-  $('.cold',bg).onclick=()=>{const o=hex2hsv(PK.old);Object.assign(PK,o);pkPaint(true);};
+  drag(sv,e=>{PK.exact=null;const r=sv.getBoundingClientRect();PK.s=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));PK.v=1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));pkPaint();});
+  drag(hu,e=>{PK.exact=null;const r=hu.getBoundingClientRect();PK.h=Math.min(359.9,Math.max(0,(e.clientX-r.left)/r.width*360));pkPaint(true);});
+  $('.cold',bg).onclick=()=>{const o=hex2hsv(PK.old);Object.assign(PK,o);PK.exact=PK.old;pkPaint(true);};
+  /* パレットの升目：押すとその色にする（決まるのは「決定」か外を押したとき） */
+  $$('[data-pc]',bg).forEach(b=>b.onclick=()=>{const o=hex2hsv(b.dataset.pc);if(!o.s)o.h=PK.h;Object.assign(PK,o);PK.exact=b.dataset.pc.toLowerCase();pkPaint(true);});
+  /* 色の番号を打って変える（6けたそろったら反映） */
+  const hin=$('.chexin',bg);hin.oninput=()=>{let v=hin.value.trim().toLowerCase();if(v&&v[0]!=='#')v='#'+v;if(/^#[0-9a-f]{6}$/.test(v)){const o=hex2hsv(v);if(!o.s)o.h=PK.h;Object.assign(PK,o);PK.exact=v;PK.typing=true;pkPaint(true);PK.typing=false;}};
+  hin.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hin.blur();}};
   $('#cpNo',bg).onclick=()=>closePicker(false);$('#cpOk',bg).onclick=()=>closePicker(true);
   $('.cbox',bg).onpointerdown=e=>e.stopPropagation();
   let bigT=false;bg.onpointerdown=e=>{e.preventDefault();bigT=e.pointerType==='touch'&&(e.width||0)>40;};bg.onclick=e=>{if(e.target===bg&&!bigT)closePicker(true);};
@@ -2074,10 +2086,11 @@ function openPicker(init,onOk){
 function pkPaint(full){if(!PK)return;const bg=PK.bg,cv=$('.csv canvas',bg),g=cv.getContext('2d'),W=cv.width,H=cv.height;
   if(full){g.fillStyle=hsv2hex(PK.h,1,1);g.fillRect(0,0,W,H);let gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#fff');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
     gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,0,W,H);}
-  const hx=hsv2hex(PK.h,PK.s,PK.v);PK.cur=hx;
+  const hx=PK.exact||hsv2hex(PK.h,PK.s,PK.v);PK.cur=hx;
   Object.assign($('.csv .cdot',bg).style,{left:PK.s*100+'%',top:(1-PK.v)*100+'%',background:hx});
   Object.assign($('.chue .cdot',bg).style,{left:PK.h/360*100+'%',background:hsv2hex(PK.h,1,1)});
-  $('.cnow',bg).style.background=hx;$('.chex',bg).textContent=hx;}
+  $('.cnow',bg).style.background=hx;const hin=$('.chexin',bg);if(hin&&!PK.typing)hin.value=hx;
+  $$('[data-pc]',bg).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pc.toLowerCase()===hx)));}
 let PK0h=null;function closePicker(ok){if(!PK)return;const k=PK;PK=null;PK0h=k.h;k.bg.remove();if(ok&&k.cur&&k.cur!==k.old)k.onOk(k.cur);}
 
 /* ================= v30：左の縦つまみ（太さ・不透明度。アイビスペイント・Procreateと同じ場所）================= */
@@ -2085,7 +2098,8 @@ const QSIZE=[1,2,3,5,8,12,20,30,50,80],QESIZE=[4,8,16,28,48,80,120,160],QOP=[10,
 function qRange(){return tool==='eraser'?[4,160]:[1,80];}
 function qGetSize(){return tool==='eraser'?eraser.size:brush.size;}
 function qSetSize(v){if(tool==='eraser')eraser.size=v;else brush.size=v;}
-function qbarVis(){const q=$('#qbar');if(!q)return;const on=TRY.v30side&&!!work&&DRAWT.includes(tool);if(q.hidden!==!on)q.hidden=!on;
+function qbarVis(){const q=$('#qbar');if(!q)return;/* 下に横向きのときは、道具の窓（同じつまみがある）を開いている間は隠す */
+  const on=TRY.v30side&&!!work&&DRAWT.includes(tool)&&!(TRY.v34low&&sheet);if(q.hidden!==!on)q.hidden=!on;
   const low=on&&!!TRY.v34low;q.classList.toggle('low',low);document.body.classList.toggle('qlow',low);if(on)qbarRender();}
 function qbarRender(){const q=$('#qbar'),op=tool!=='eraser',[a,b]=qRange(),sz=qGetSize(),H=q.classList.contains('low');
   const t=Math.log(sz/a)/Math.log(b/a),ou=(brush.opacity-.05)/.95;
@@ -2140,8 +2154,8 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v36',pages:[
-`確認部屋 v36（Claudeより）
+const ROOM={ver:'v37',pages:[
+`確認部屋 v37（Claudeより）
 5分で終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
@@ -2181,6 +2195,14 @@ const ROOM={ver:'v36',pages:[
 　→ 赤が選ばれること
 4. 丸が出ている間に指でもう1本触る
 　→ やめられること`,
+`⑤ 色の窓のパレット
+1. ペンの窓の虹色の丸を押す
+2. 窓の中の色の升目（12色）を押す
+　→ その色になる。「決定」で決まる
+3. 色の番号の欄に ff88aa と打つ
+　→ ピンクになること
+4. ペンの窓を開いている間は
+　下の横つまみが隠れること`,
 `② 1ページ集中でなめらかか
 1.「1枚」を押してから、このページを
 　2本指で大きく拡大・縮小する
