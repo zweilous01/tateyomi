@@ -16,14 +16,15 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Kaisei+Decol:wght@700&family=Noto+Sans+JP:wght@700&family=RocknRoll+One&family=Yomogi&family=Zen+Kaku+Gothic+New:wght@400;700&family=Zen+Maru+Gothic:wght@700&display=swap">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
 html,body{position:fixed;inset:0;overflow:hidden;touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-textarea,input{-webkit-user-select:text;user-select:text}#qbar{position:absolute;top:10px;left:max(10px,env(safe-area-inset-left,0px));z-index:6;width:48px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0 / .12);touch-action:none}
+textarea,input{-webkit-user-select:text;user-select:text}#qbar{position:absolute;top:120px;left:max(10px,env(safe-area-inset-left,0px));z-index:6;width:48px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0 / .12);touch-action:none}
 #qbar .qnum{width:44px;height:42px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;border-radius:10px;padding:0;line-height:1.05}
 #qbar .qnum small{display:block;font-size:10px;font-weight:400;opacity:.7}
 #qbar .qtrack{position:relative;width:22px;height:120px;border-radius:11px;background:var(--line);touch-action:none;margin-block:6px}
 #qbar .qfill{position:absolute;left:0;right:0;bottom:0;border-radius:11px;background:var(--accent);opacity:.45;pointer-events:none}
 #qbar .qknob{position:absolute;left:50%;width:30px;height:30px;margin:0 0 -15px -15px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 1px 4px rgb(0 0 0 / .25);pointer-events:none}
 #qpop{position:fixed;z-index:70;display:grid;grid-template-columns:repeat(2,auto);gap:8px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgb(0 0 0 / .2)}
-#qpop .chip{min-width:56px;justify-content:center}
+#qpop .chip{min-width:56px;min-height:44px;justify-content:center}
+#cpop .chip{min-height:44px}
 #cpop,#trypop{position:fixed;inset:0;z-index:65;background:rgb(0 0 0 / .25);display:grid;place-items:end center;padding:16px;touch-action:none}
 #cpop .cbox,#trypop .cbox{width:min(340px,100%);background:var(--surface);border-radius:16px;padding:12px;display:grid;gap:10px;box-shadow:0 10px 30px rgb(0 0 0 / .3);margin-bottom:60px}
 #trypop{place-items:center}#trypop .cbox{width:min(460px,100%);margin:0}
@@ -1961,12 +1962,12 @@ function hsv2hex(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,M
 let PK=null;
 function openPicker(init,onOk){
   closePicker(false);
-  const old=/^#[0-9a-f]{6}$/i.test(init||'')?init.toLowerCase():'#16161a';const c=hex2hsv(old);
+  const old=/^#[0-9a-f]{6}$/i.test(init||'')?init.toLowerCase():'#16161a';const c=hex2hsv(old);if(!c.s&&PK0h!=null)c.h=PK0h;
   const bg=document.createElement('div');bg.id='cpop';
-  bg.innerHTML=`<div class="cbox" role="dialog" aria-label="色を作る"><div class="chd"><b>色を作る</b><small>外を押すと決定して閉じます</small></div>
+  bg.innerHTML=`<div class="cbox" role="dialog" aria-label="色を作る"><div class="chd"><b>色を作る</b><small>外を押すと、今の色のまま閉じます</small></div>
   <div class="csv"><canvas width="280" height="180"></canvas><i class="cdot"></i></div>
   <div class="chue"><i class="cdot"></i></div>
-  <div class="crow"><button class="cold" aria-label="前の色に戻す"><span>前</span></button><span class="cnow"><span>今</span></span><span class="chex"></span><span style="flex:1"></span><button class="chip" id="cpNo">やめる</button><button class="chip go" id="cpOk">決定</button></div></div>`;
+  <div class="crow"><button class="cold" aria-label="前の色に戻す"><span>↶前</span></button><span class="cnow"><span>今</span></span><span class="chex"></span><span style="flex:1"></span><button class="chip" id="cpNo">やめる</button><button class="chip go" id="cpOk">決定</button></div></div>`;
   document.body.appendChild(bg);
   PK={bg,h:c.h,s:c.s,v:c.v,old,onOk};
   const sv=$('.csv',bg),hu=$('.chue',bg);$('.cold',bg).style.background=old;
@@ -1976,7 +1977,7 @@ function openPicker(init,onOk){
   $('.cold',bg).onclick=()=>{const o=hex2hsv(PK.old);Object.assign(PK,o);pkPaint(true);};
   $('#cpNo',bg).onclick=()=>closePicker(false);$('#cpOk',bg).onclick=()=>closePicker(true);
   $('.cbox',bg).onpointerdown=e=>e.stopPropagation();
-  bg.onpointerdown=e=>{e.preventDefault();};bg.onclick=e=>{if(e.target===bg)closePicker(true);};
+  let bigT=false;bg.onpointerdown=e=>{e.preventDefault();bigT=e.pointerType==='touch'&&(e.width||0)>40;};bg.onclick=e=>{if(e.target===bg&&!bigT)closePicker(true);};
   pkPaint(true);
 }
 function pkPaint(full){if(!PK)return;const bg=PK.bg,cv=$('.csv canvas',bg),g=cv.getContext('2d'),W=cv.width,H=cv.height;
@@ -1986,7 +1987,7 @@ function pkPaint(full){if(!PK)return;const bg=PK.bg,cv=$('.csv canvas',bg),g=cv.
   Object.assign($('.csv .cdot',bg).style,{left:PK.s*100+'%',top:(1-PK.v)*100+'%',background:hx});
   Object.assign($('.chue .cdot',bg).style,{left:PK.h/360*100+'%',background:hsv2hex(PK.h,1,1)});
   $('.cnow',bg).style.background=hx;$('.chex',bg).textContent=hx;}
-function closePicker(ok){if(!PK)return;const k=PK;PK=null;k.bg.remove();if(ok&&k.cur&&k.cur!==k.old)k.onOk(k.cur);}
+let PK0h=null;function closePicker(ok){if(!PK)return;const k=PK;PK=null;PK0h=k.h;k.bg.remove();if(ok&&k.cur&&k.cur!==k.old)k.onOk(k.cur);}
 
 /* ================= v30：左の縦つまみ（太さ・不透明度。アイビスペイント・Procreateと同じ場所）================= */
 const QSIZE=[1,2,3,5,8,12,20,30,50,80],QESIZE=[4,8,16,28,48,80,120,160],QOP=[10,25,50,75,100];
@@ -1998,13 +1999,19 @@ function qbarRender(){const q=$('#qbar'),op=tool!=='eraser',[a,b]=qRange(),sz=qG
   const t=Math.log(sz/a)/Math.log(b/a);
   q.innerHTML=`<button class="qnum" data-q="size" aria-label="太さ（押すとよく使う値）">${sz}<small>px</small></button><div class="qtrack" data-q="size" aria-label="太さ"><i class="qfill" style="height:${t*100}%"></i><i class="qknob" style="bottom:${t*100}%"></i></div>`+
    (op?`<button class="qnum" data-q="op" aria-label="不透明度（押すとよく使う値）">${Math.round(brush.opacity*100)}<small>%</small></button><div class="qtrack" data-q="op" aria-label="不透明度"><i class="qfill" style="height:${(brush.opacity-.05)/.95*100}%"></i><i class="qknob" style="bottom:${(brush.opacity-.05)/.95*100}%"></i></div>`:'');
-  $$('.qtrack',q).forEach(tr=>{const fn=e=>{const r=tr.getBoundingClientRect(),u=1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));
-      if(tr.dataset.q==='size'){const[a,b]=qRange();qSetSize(Math.max(a,Math.min(b,Math.round(a*Math.pow(b/a,u)))));}else brush.opacity=Math.round(5+u*95)/100;
-      qbarRender();qbarSoonSheet();};
-    tr.onpointerdown=e=>{e.preventDefault();e.stopPropagation();closeQpop();tr.setPointerCapture(e.pointerId);fn(e);tr.onpointermove=fn;};
+  $$('.qtrack',q).forEach(tr=>{const isSz=tr.dataset.q==='size';
+    const getU=()=>{if(isSz){const[a,b]=qRange();return Math.log(qGetSize()/a)/Math.log(b/a);}return(brush.opacity-.05)/.95;};
+    const setU=u=>{u=Math.min(1,Math.max(0,u));if(isSz){const[a,b]=qRange();qSetSize(Math.max(a,Math.min(b,Math.round(a*Math.pow(b/a,u)))));}else brush.opacity=Math.round(5+u*95)/100;qbarUpd();qbarSoonSheet();};
+    /* ペンは押した所へ。指は押さえてから動かした量だけ変える（手のひらが触れても値が跳ばない）。「ペンだけで描く」の間は指を無視 */
+    tr.onpointerdown=e=>{e.preventDefault();e.stopPropagation();closeQpop();if(e.pointerType==='touch'&&(UI.penOnly||(e.width||0)>40))return;
+      tr.setPointerCapture(e.pointerId);const r=tr.getBoundingClientRect(),y0=e.clientY,u0=getU(),abs=e.pointerType!=='touch';
+      const fn=ev=>setU(abs?1-(ev.clientY-r.top)/r.height:u0-(ev.clientY-y0)/r.height);if(abs)fn(e);tr.onpointermove=fn;};
     tr.onpointerup=tr.onpointercancel=()=>{tr.onpointermove=null;};});
   $$('.qnum',q).forEach(n=>n.onclick=e=>{e.stopPropagation();qPop(n.dataset.q,n);});
 }
+function qbarUpd(){const q=$('#qbar');if(!q||q.hidden)return;const[a,b]=qRange(),sz=qGetSize(),t=Math.log(sz/a)/Math.log(b/a)*100,o=(brush.opacity-.05)/.95*100;
+  const n=$$('.qnum',q),tr=$$('.qtrack',q);if(n[0])n[0].firstChild.textContent=sz;if(tr[0]){$('.qfill',tr[0]).style.height=t+'%';$('.qknob',tr[0]).style.bottom=t+'%';}
+  if(n[1])n[1].firstChild.textContent=Math.round(brush.opacity*100);if(tr[1]){$('.qfill',tr[1]).style.height=o+'%';$('.qknob',tr[1]).style.bottom=o+'%';}}
 let qSheetT=0;function qbarSoonSheet(){clearTimeout(qSheetT);qSheetT=setTimeout(()=>{if(sheet==='tool'&&DRAWT.includes(tool))renderSheet();},250);}
 function closeQpop(){const o=$('#qpop');if(o)o.remove();}
 function qPop(kind,anchor){const was=$('#qpop');closeQpop();if(was&&was.dataset.k===kind)return;
@@ -2013,9 +2020,9 @@ function qPop(kind,anchor){const was=$('#qpop');closeQpop();if(was&&was.dataset.
   d.innerHTML=list.map(v=>`<button class="chip" data-v="${v}" aria-pressed="${pr(v===cur)}">${v}${kind==='op'?'%':''}</button>`).join('');
   const r=anchor.getBoundingClientRect();Object.assign(d.style,{left:(r.right+8)+'px',top:Math.max(8,r.top)+'px'});document.body.appendChild(d);
   const rr=d.getBoundingClientRect();if(rr.bottom>innerHeight-8)d.style.top=Math.max(8,innerHeight-8-rr.height)+'px';
-  $$('[data-v]',d).forEach(b=>b.onclick=()=>{const v=+b.dataset.v;if(kind==='op')brush.opacity=v/100;else qSetSize(v);closeQpop();qbarRender();qbarSoonSheet();});
+  $$('[data-v]',d).forEach(b=>b.onclick=()=>{const v=+b.dataset.v;if(kind==='op')brush.opacity=v/100;else qSetSize(v);closeQpop();qbarUpd();qbarSoonSheet();});
 }
-document.addEventListener('pointerdown',e=>{const o=$('#qpop');if(o&&!o.contains(e.target)&&!e.target.closest('.qnum'))closeQpop();},true);
+document.addEventListener('pointerdown',e=>{const o=$('#qpop');if(o&&!o.contains(e.target)&&!e.target.closest('.qnum')){closeQpop();if(e.target.closest('#desk')){e.preventDefault();e.stopPropagation();}}},true);
 
 /* ================= 試し中の機能の一覧 ================= */
 function openTry(){
@@ -2031,8 +2038,8 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v30',pages:[
-`確認部屋 v30（Claudeより）
+const ROOM={ver:'v31',pages:[
+`確認部屋 v31（Claudeより）
 5分で終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
@@ -2066,6 +2073,7 @@ async function ensureRoom(){
   let done='';try{done=localStorage.getItem('tyk-room')||'';}catch(e){}
   if(done===ROOM.ver||Store.mode==='memory')return false;
   try{localStorage.setItem('tyk-room',ROOM.ver);}catch(e){return false;}
+  try{if((await Store.listDocs('works')).some(d=>d.title==='確認部屋 '+ROOM.ver))return false;}catch(e){return false;}
   const pages=ROOM.pages.map(t=>{const it=mkLayer('text',{name:'手順',x:50,y:60,text:t,font:0,size:30,color:'#16161a',outline:false,vertical:false,bubble:'none',tail:'none'});
     return{id:uid(),bg:'#ffffff',layers:[SER(mkLayer('raster',{name:'絵'})),SER(mkLayer('talk',{name:'手順',items:[it]}))]};});
   await Store.setDoc('works',uid(),{title:'確認部屋 '+ROOM.ver,hidden:false,updatedAt:Date.now(),pageCount:pages.length,pages});
