@@ -659,6 +659,8 @@ function komaCanvas(l){
   const c=l._kc||newCanvas(PW*2,PH*2),g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);drawKoma(g,l,2);
   l._kc=c;l._kk=key;return c;
 }
+/* 使い捨ての canvas を手放す（iPadのSafariの canvas メモリの上限対策） */
+function freeC(c){if(c){c.width=1;c.height=1;}}
 function renderPage(p,k,bg=true){
   const c=newCanvas(PW*k,PH*k),g=c.getContext('2d');
   if(bg){g.fillStyle=p.bg||'#ffffff';g.fillRect(0,0,c.width,c.height);}
@@ -739,7 +741,7 @@ async function saveWork(force){
   try{
     for(const p of w.pages)for(const l of p.layers)if(l.type==='raster'&&(!l.key||l.ver!==l.savedVer)){
       const v=l.ver,b=await canvasBlob(l.canvas,'image/png');l.key=await Store.putBlob(b);l.savedVer=v;}
-    const tb=await canvasBlob(renderPage(w.pages[0],.32),'image/jpeg',.82),tk=await Store.putBlob(tb);
+    const tc=renderPage(w.pages[0],.32),tb=await canvasBlob(tc,'image/jpeg',.82);freeC(tc);const tk=await Store.putBlob(tb);
     const doc={title:w.title,hidden:!!w.hidden,updatedAt:Date.now(),pageCount:w.pages.length,thumb:tk,pages:w.pages.map(p=>({id:p.id,bg:p.bg||'#ffffff',layers:p.layers.map(SER)}))};
     await Store.setDoc('works',w.id,doc);
     const keep=new Set([tk]);doc.pages.forEach(p=>p.layers.forEach(l=>{if(l.type==='raster'&&l.key)keep.add(l.key);}));
@@ -1089,7 +1091,8 @@ desk.addEventListener('touchmove',e=>{
   if(!G.rotOn&&Math.abs(da)>14){G.rotOn=true;G.a0=tang(a,b);G.r0=vrot;}
   zoom=clamp(G.z0*d/G.d0,ZMIN,ZMAX);
   if(G.rotOn){let r=normDeg(G.r0+normDeg(tang(a,b)-G.a0));const near=Math.round(r/90)*90;if(Math.abs(r-near)<5)r=near;vrot=normDeg(r)===-180?180:normDeg(r);}
-  applyZoom();const q=pageXY(G.p,G.u);desk.scrollLeft+=q.x-c.x;desk.scrollTop+=q.y-c.y;
+  /* 書き直しは画面の書き換え1回につき1度だけ（指の動きのたびに全ページを書き直さない） */
+  G.c=c;if(!G.raf){const g=G;g.raf=requestAnimationFrame(()=>{g.raf=0;applyZoom();const q=pageXY(g.p,g.u);desk.scrollLeft+=q.x-g.c.x;desk.scrollTop+=q.y-g.c.y;});}
 },{passive:false});
 const touchEnd=e=>{if(G&&e.touches.length<2){clearTimeout(G.hold);clearInterval(G.rep);}if(!G||e.touches.length)return;if(G.held){G=null;return;}if(!G.moved&&performance.now()-G.t<380){if(G.max===2){undo();toast('ひとつ戻しました（2本指タップ）',1400);}else if(G.max>=3){redo();toast('やり直しました（3本指タップ）',1400);}}G=null;};
 /* 指を離したときは画面全体で受ける（戻すでページが消えても取りこぼさない） */
@@ -1248,18 +1251,18 @@ function commitFloat(){const f=FLOAT;if(!f)return;FLOAT=null;f.el.remove();if(f.
 function discardFloat(){const f=FLOAT;if(!f)return;FLOAT=null;f.el.remove();f.l.ver++;markDirty();}
 function flipFloat(){const f=FLOAT;if(!f)return;const c=copyCanvas(f.canvas),g=f.canvas.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.setTransform(-1,0,0,1,c.width,0);g.drawImage(c,0,0);g.restore();}
 
-function pickColor(p,pt){const d=renderPage(p,1).getContext('2d').getImageData(clamp(Math.floor(pt.x),0,PW-1),clamp(Math.floor(pt.y),0,PH-1),1,1).data;
+function pickColor(p,pt){const rc=renderPage(p,1),d=rc.getContext('2d').getImageData(clamp(Math.floor(pt.x),0,PW-1),clamp(Math.floor(pt.y),0,PH-1),1,1).data;freeC(rc);
   const hex='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');setColor(hex);setTool(lastDraw);if(sheet==='tool')renderSheet();toast('色を取りました');}
 function doFill(p,pt){
   const l=ensureRaster(p);if(!l)return;const w=l.canvas.width,h=l.canvas.height,x0=Math.floor(pt.x*DR),y0=Math.floor(pt.y*DR);
   if(x0<0||y0<0||x0>=w||y0>=h)return;
-  const comp=renderPage(p,DR).getContext('2d').getImageData(0,0,w,h),m=flood(comp.data,w,h,x0,y0,48);dilate(m,w,h,2);
+  const rc=renderPage(p,DR),comp=rc.getContext('2d').getImageData(0,0,w,h);freeC(rc);const m=flood(comp.data,w,h,x0,y0,48);dilate(m,w,h,2);
   const tmp=newCanvas(w,h),tg=tmp.getContext('2d'),md=tg.createImageData(w,h),[r,g,b]=hexRgb(brush.color);
   for(let i=0;i<m.length;i++)if(m[i]){const j=i*4;md.data[j]=r;md.data[j+1]=g;md.data[j+2]=b;md.data[j+3]=255;}
   tg.putImageData(md,0,0);
   if(fillKind==='tone'){tg.globalCompositeOperation='source-in';tg.setTransform(DR,0,0,DR,0,0);tg.fillStyle=tonePattern(tg,brush.color,brush.tone);tg.fillRect(0,0,PW,PH);}
   pushRaster(l);const lg=l.canvas.getContext('2d');lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.globalAlpha=brush.opacity;lg.drawImage(tmp,0,0);lg.globalAlpha=1;
-  l.ver++;markDirty();
+  freeC(tmp);l.ver++;markDirty();
 }
 function flood(d,w,h,x0,y0,tol){
   const u=new Uint32Array(d.buffer),st=u[y0*w+x0],sr=st&255,sg=st>>>8&255,sb=st>>>16&255,sa=st>>>24,mask=new Uint8Array(w*h);
@@ -1604,12 +1607,12 @@ async function exportPages(mode){
   const add=async(c,name)=>items.push({blob:await canvasBlob(c,'image/png'),name});
   if(mode==='one'){const i=work.pages.indexOf(cur.page)+1;await add(renderPage(cur.page,1.5),`${t}_${i}.png`);}
   else if(mode==='long'){const k=Math.min(1.5,Math.sqrt(16e6/(PW*PH*n)),16000/(PH*n)),ph=Math.round(PH*k),c=newCanvas(PW*k,ph*n),g=c.getContext('2d');
-    work.pages.forEach((p,i)=>g.drawImage(renderPage(p,k),0,ph*i));await add(c,`${t}_全${n}ページ.png`);}
+    work.pages.forEach((p,i)=>{const rc=renderPage(p,k);g.drawImage(rc,0,ph*i);freeC(rc);});await add(c,`${t}_全${n}ページ.png`);}
   else if(mode==='toon'){
     /* 投稿用：横800px・縦1280pxごとに切った画像（JPG）。WEBTOON CANVAS などの「1枚 横800×縦1280まで」に合わせる */
     const H=1280,tot=PH*n,cnt=Math.ceil(tot/H);
     for(let j=0;j<cnt;j++){const y0=j*H,h=Math.min(H,tot-y0),c=newCanvas(PW,h),g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,PW,h);
-      for(let i=Math.floor(y0/PH);i<n&&i*PH<y0+h;i++)g.drawImage(renderPage(work.pages[i],1),0,i*PH-y0);
+      for(let i=Math.floor(y0/PH);i<n&&i*PH<y0+h;i++){const rc=renderPage(work.pages[i],1);g.drawImage(rc,0,i*PH-y0);freeC(rc);}
       items.push({blob:await canvasBlob(c,'image/jpeg',.92),name:`${t}_${String(j+1).padStart(2,'0')}.jpg`,type:'image/jpeg'});}
   }
   else for(let i=0;i<n;i++)await add(renderPage(work.pages[i],1.5),`${t}_${i+1}.png`);
@@ -1623,7 +1626,7 @@ async function phoneView(){
   commitFloat();const v=$('#phv'),col=$('.pcol',v);toast('スマホの幅で並べています…',20000);await prepareExport();
   phUrls.forEach(u=>URL.revokeObjectURL(u));phUrls=[];col.innerHTML='';
   const k=Math.min(2.4,(window.devicePixelRatio||2)*430/PW);let curImg=null;
-  for(let i=0;i<work.pages.length;i++){const p=work.pages[i];const b=await canvasBlob(renderPage(p,k),'image/jpeg',.9),u=URL.createObjectURL(b);phUrls.push(u);
+  for(let i=0;i<work.pages.length;i++){const p=work.pages[i];const rc=renderPage(p,k),b=await canvasBlob(rc,'image/jpeg',.9);freeC(rc);const u=URL.createObjectURL(b);phUrls.push(u);
     const m=document.createElement('div');m.className='pmark';m.innerHTML=`<span>${i+1}</span>`;col.appendChild(m);
     const im=new Image();im.alt=`${i+1}ページ目`;im.src=u;col.appendChild(im);if(p===cur.page)curImg=m;}
   phSize();$('#toast').hidden=true;v.hidden=false;
@@ -2074,7 +2077,7 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v32',pages:[
+const ROOM={ver:'v33',pages:[
 `確認部屋 v32（Claudeより）
 5分で終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
