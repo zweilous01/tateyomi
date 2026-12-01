@@ -89,6 +89,16 @@
 - 推測⑦（かくつき）：2本指の拡大・回転（touchmove）のたびに applyZoom が全ページの style を書き換え、querySelectorAll も走る。requestAnimationFrame でまとめていない（Excalidraw・Kleki・miniPaint はまとめている）｜推測｜index.html 1071〜1080行・applyZoom｜2026-12-01
 - 推測⑧：Apple Pencil の筆圧は「押し始めの値が同じ」「強く押さないと1にならない」問題があり、そのまま使うと書き始めの太さが不自然になる可能性（Kleki は補正している）。今の作りは e.pressure をそのまま使う（widthFor）｜推測｜index.html 1124行｜2026-12-01
 
+### 4章の推測を1つずつ確かめた結果（2026-12-01 作る回・v32〜v33）
+- 推測①：コードで確かめた（全ページの canvas が並ぶ）。→ v32「1ページ集中」で、ほかのページを display:none にして描かないようにした。実機でのかくつきの差はまだ確かめていない（確認部屋⑦）
+- 推測②：コードで確かめた（取り消しの写しを捨てるだけ・使い捨て canvas も手放していない）。→ v32 取り消しの写しを幅高さ1にして手放す（freeEntry）、v33 保存の見本・スポイト・塗りつぶし・書き出し・スマホで読む の使い捨て canvas も手放す（freeC）。iPadのメモリ量は計っていない
+- 推測③：コードで確かめた（描いている間も #desk はスクロールできる）。→ v32（試し中）描いている間は #desk の overflow を hidden にしてスクロールと惰性を止め、終わったら戻す（holdDesk）。iOS で overflow を変えたときにスクロール位置がずれないかは実機で確認（確認部屋⑧）
+- 推測④：iOS の中の点がおかしいかはこちらで再現できない。→ v32 中の点が数字でない・前の点から大きく離れるときは使わない、という確かめを足した（tldraw のように iOS で全部止めるのは、速い線が角ばるので見送り）
+- 推測⑤：未対応（1ページ集中ではほかのページに触れないので起きにくい）
+- 推測⑥：未対応（描き途中の canvas をページの大きさのままにしている。拡大中の重さは実機で見てから）
+- 推測⑦：コードで確かめた（touchmove ごとに applyZoom）。→ v33 requestAnimationFrame で画面の書き換え1回に1度だけにした
+- 推測⑧：未対応（筆圧の補正）
+
 ## 5. 読めなかった資料
 - web.dev の content-visibility の記事（https://web.dev/articles/content-visibility）：読み込みの許可が時間切れで読めず。MDN で代わりに確かめた｜2026-12-01
 - MDN の touch-action・content-visibility・OffscreenCanvas の対応表（ブラウザごとの版）：ページの表の部分が取れず不明｜2026-12-01

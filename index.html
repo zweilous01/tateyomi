@@ -30,15 +30,16 @@ body.qlow #desk{padding-bottom:190px}
 /* 道具の縦の帯（左。アイビス・クリスタ・Frescoと同じ）。上のつまみで小さくできる */
 #tstrip{position:absolute;top:8px;left:max(8px,env(safe-area-inset-left,0px));bottom:8px;z-index:7;width:60px;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 #tstrip>*{pointer-events:auto}
-#tstrip .tsmin{width:44px;height:30px;border-radius:10px 10px 0 0;background:var(--surface);border:1px solid var(--line);border-bottom:0;color:var(--muted)}
-#tsIn{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:60px;max-height:calc(100% - 30px);overflow-y:auto;padding:4px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0 / .12)}
+#tstrip .tsmin{width:52px;height:40px;border-radius:10px 10px 0 0;background:var(--surface);border:1px solid var(--line);border-bottom:0;color:var(--muted)}
+#tsIn{display:flex;flex-direction:column;align-items:stretch;gap:2px;width:60px;max-height:calc(100% - 40px);overflow-y:auto;padding:4px 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgb(0 0 0 / .12)}
 #tsIn .tb{flex:none;min-width:0;width:56px;margin-inline:auto;min-height:46px;font-size:9.5px}
 #tsIn .sep{display:block;height:1px;width:40px;margin:3px auto;background:var(--line)}
 #tsIn .sep:last-child{display:none}
-#tsTab{position:absolute;top:8px;left:max(8px,env(safe-area-inset-left,0px));z-index:7;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);font-size:11px;font-weight:700;box-shadow:0 4px 14px rgb(0 0 0 / .12);padding:0}
+#tsTab{position:absolute;top:38%;left:0;z-index:7;width:30px;height:76px;writing-mode:vertical-rl;letter-spacing:2px;border-left:0!important;border-radius:0 12px 12px 0!important;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);font-size:11px;font-weight:700;box-shadow:0 4px 14px rgb(0 0 0 / .12);padding:0}
 body.strip .tbar,body.strip #botTab{display:none!important}
 body.strip-open #desk{padding-left:calc(max(8px,env(safe-area-inset-left,0px)) + 66px)}
 body.strip-open #qbar:not(.low){left:calc(max(8px,env(safe-area-inset-left,0px)) + 66px)}
+body.strip-open #qbar.low{left:calc(max(8px,env(safe-area-inset-left,0px)) + 66px);width:min(560px,calc(100% - 216px))}
 body.strip-open #botTab,body.strip-open #dockTab{left:calc(max(10px,env(safe-area-inset-left,0px)) + 66px)}
 /* 長押しスポイトの丸：上半分が取る色、下半分が今の色（アイビス・Procreateと同じ） */
 #qeye{position:fixed;z-index:60;width:76px;height:76px;margin:-150px 0 0 -38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0 / .35),0 6px 16px rgb(0 0 0 / .3);pointer-events:none;overflow:hidden}
@@ -387,7 +388,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
     <button class="unfold" id="topTab" hidden data-ic="chev">上の帯</button>
     <button class="unfold" id="botTab" hidden data-ic="chevU">道具</button>
     <button class="unfold" id="dockTab" hidden data-ic="photo">写真の棚</button>
-    <div id="pnav" hidden><button class="ib" id="pPrev" aria-label="前のページ">◀</button><button id="pNo" title="ページの一覧">1 / 1</button><button class="ib" id="pNext" aria-label="次のページ">▶</button></div>
+    <div id="pnav" hidden><button class="ib" id="pPrev" aria-label="前のページ">◀</button><button id="pNo" title="ページの一覧">1 / 1</button><button class="ib" id="pNext" aria-label="次のページ">▶</button><button class="ib" id="pAdd" aria-label="ページを追加">＋</button></div>
     <div id="zoomCtl"><button class="ib" id="zOut" aria-label="縮小" data-ic="minus"></button><button id="zoomVal" title="画面に合わせる">100%</button><button class="ib" id="zIn" aria-label="拡大" data-ic="plus"></button><button id="rotVal" title="回転を戻す" hidden></button></div>
   </div>
   <section id="sheet" class="gut" hidden></section>
@@ -769,10 +770,13 @@ function applyEntry(e){
   const inv={k:'w',pages:work.pages.slice()};work.pages=e.pages;
   if(!work.pages.includes(cur.page)){cur.page=null;setCurPage(work.pages[0]);}buildPages();return inv;
 }
-function undo(note){if(S)cancelStroke();if(D)objUp(true);commitFloat();const e=hist.pop();if(!e){if(note!==false)toast('これ以上戻せません',1200);return;}const lb=hLabel(e),inv=applyEntry(e);inv.lb=lb;redoS.push(inv);afterHist();
-  if(note!==false)toast('取り消し：'+lb+(typeof note==='string'?note:''),1400);}
-function redo(note){commitFloat();const e=redoS.pop();if(!e){if(note!==false)toast('これ以上やり直せません',1200);return;}const lb=hLabel(e),inv=applyEntry(e);inv.lb=lb;hist.push(inv);afterHist();
-  if(note!==false)toast('やり直し：'+lb+(typeof note==='string'?note:''),1400);}
+/* 取り消す相手のページ（1ページ集中で、見えないページが変わらないように先に移る） */
+function pageOfEntry(e){if(!e)return null;if(e.k==='s')return e.page;if(e.k==='m')return pageOfEntry(e.list[e.list.length-1]);if(e.k==='r'){for(const p of work.pages)if(p.layers.some(l=>l.canvas===e.canvas))return p;}return null;}
+function focusTo(e){if(!UI.focus||!work)return'';const p=pageOfEntry(e);if(p&&p!==cur.page&&work.pages.includes(p)){setCurPage(p);return`（${work.pages.indexOf(p)+1}ページ目）`;}return'';}
+function undo(note){if(S)cancelStroke();if(D)objUp(true);commitFloat();const e=hist.pop();if(!e){if(note!==false)toast('これ以上戻せません',1200);return;}const lb=hLabel(e),pg=focusTo(e),inv=applyEntry(e);inv.lb=lb;redoS.push(inv);afterHist();focusNav();
+  if(note!==false||pg)toast('取り消し：'+lb+pg+(typeof note==='string'?note:''),1400);}
+function redo(note){commitFloat();const e=redoS.pop();if(!e){if(note!==false)toast('これ以上やり直せません',1200);return;}const lb=hLabel(e),pg=focusTo(e),inv=applyEntry(e);inv.lb=lb;hist.push(inv);afterHist();focusNav();
+  if(note!==false||pg)toast('やり直し：'+lb+pg+(typeof note==='string'?note:''),1400);}
 function afterHist(){updUndo();updSel();markDirty();if(sheet)renderSheet();}
 function updUndo(){$('#undoBtn').disabled=!hist.length;$('#redoBtn').disabled=!redoS.length;}
 
@@ -998,7 +1002,9 @@ function buildPage(p){
     /* 指でスクロール中にペンが来たら、ペンを優先する */
     if(e.pointerType==='pen'){
       if(G){stopHold();G=null;}
-      if(S&&e.pointerId!==S.pid&&(S.kind==='pan'||S.ptype==='touch'))cancelStroke();}
+      if(S&&e.pointerId!==S.pid&&(S.kind==='pan'||S.ptype==='touch'))cancelStroke();
+      /* 前のペンの「離した」が届かずに残っていたら、そこで終わらせる（描けない・スクロールできないままにしない） */
+      else if(S&&e.pointerId!==S.pid&&S.ptype==='pen'){if(S.kind==='qeye'||S.kind==='tap'||S.kind==='pan')cancelStroke();else endStroke({clientX:S.lx??S.cx0??e.clientX,clientY:S.ly??S.cy0??e.clientY});}}
     if(G||(S&&e.pointerId!==S.pid))return;setCurPage(p);if(tool==='move'||e.button>0)return;
     /* 「ペンだけで描く」：指は描かずにスクロールだけ（塗りつぶし・スポイト・切り取り中の移動は指でもできる） */
     if(UI.penOnly&&e.pointerType==='touch'&&tool!=='fill'&&tool!=='eye'&&!(tool==='lasso'&&FLOAT)){
@@ -1060,7 +1066,7 @@ function lastPageGet(id){try{return JSON.parse(localStorage.getItem('tateyomi.la
 function lastPageSet(id,pid){try{const m=JSON.parse(localStorage.getItem('tateyomi.lastPage')||'{}');m[id]=pid;localStorage.setItem('tateyomi.lastPage',JSON.stringify(m));}catch(e){}}
 function setCurPage(p){
   if(!p||cur.page===p)return;if(work)lastPageSet(work.id,p.id);if(FLOAT&&FLOAT.p!==p)commitFloat();
-  if(vrot&&p._box){const c=deskCenter();holdView(c.x,c.y,()=>{cur.page=p;applyZoom();},p);}
+  if(vrot&&p._box&&!UI.focus){const c=deskCenter();holdView(c.x,c.y,()=>{cur.page=p;applyZoom();},p);}
   cur.page=p;cur.layer=p.layers[p.layers.length-1]||null;objSel=false;
   work.pages.forEach(q=>q._sec&&q._sec.classList.toggle('cur',q===p));updSel();
   if(sheet==='layers'||sheet==='tool'||sheet==='material')renderSheet();
@@ -1070,9 +1076,9 @@ function pageOp(p,a){
   const i=work.pages.indexOf(p);
   if(a==='up'&&i>0){pushPages();work.pages.splice(i,1);work.pages.splice(i-1,0,p);}
   else if(a==='down'&&i<work.pages.length-1){pushPages();work.pages.splice(i,1);work.pages.splice(i+1,0,p);}
-  else if(a==='dup'){pushPages();const np={id:uid(),bg:p.bg,layers:p.layers.map(l=>{const o={...SER(l),id:uid()};if(l.type==='raster'){o.canvas=copyCanvas(l.canvas);o.key=null;o.ver=1;o.savedVer=0;}return o;})};work.pages.splice(i+1,0,np);}
+  else if(a==='dup'){pushPages();var dupNp={id:uid(),bg:p.bg,layers:p.layers.map(l=>{const o={...SER(l),id:uid()};if(l.type==='raster'){o.canvas=copyCanvas(l.canvas);o.key=null;o.ver=1;o.savedVer=0;}return o;})};work.pages.splice(i+1,0,np);}
   else return;
-  buildPages();markDirty();
+  buildPages();markDirty();if(a==='dup'&&UI.focus&&typeof dupNp!=='undefined'){setCurPage(dupNp);toast('複製したページへ移りました',1400);}
 }
 function delPage(p){
   if(work.pages.length===1){toast('最後の1ページは削除できません');return;}
@@ -1114,7 +1120,7 @@ desk.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();zoomAt
 const tdist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY), tmid=(a,b)=>({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}), tang=(a,b)=>Math.atan2(b.clientY-a.clientY,b.clientX-a.clientX)*180/Math.PI;
 let penHinted=false,touch1T=0;
 function stopHold(){if(G){clearTimeout(G.hold);clearInterval(G.rep);}}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopHold();G=null;}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){stopHold();G=null;if(S)cancelStroke();}});
 desk.addEventListener('touchstart',e=>{
   /* 触った物が途中で消えても（戻すでページが消えるなど）指を離したのが分かるように、触った物にも聞き耳を立てる */
   const tg=e.target;if(tg&&!tg._te){tg._te=1;tg.addEventListener('touchend',touchEnd);tg.addEventListener('touchcancel',touchCancel);}
@@ -1196,8 +1202,7 @@ function startStroke(e,p){
   if(tool==='lasso'){lassoDown(e,p,pt);return;}
   if(tool==='eye'||tool==='fill'){S={kind:'tap',p,pt,pid:e.pointerId};return;}
   const l=ensureRaster(p);if(!l)return;
-  pushRaster(l);try{p._in.setPointerCapture(e.pointerId);}catch(_){}
-  holdDesk(true);
+  holdDesk(true);pushRaster(l);try{p._in.setPointerCapture(e.pointerId);}catch(_){}
   const w=widthFor(e);S={kind:tool,p,l,pid:e.pointerId,pts:[pt],sm:pt,p0:pt,lastW:w,ptype:e.pointerType,cx0:e.clientX,cy0:e.clientY};
   if(tool==='eraser'){const g=l.canvas.getContext('2d');prepCtx(g,eraser.size,'#000');g.globalCompositeOperation='destination-out';dot(g,pt,eraser.size);S.g=g;S.lastW=eraser.size;return;}
   p._in.insertBefore(live,l._node.nextSibling);live.style.opacity=l.opacity*brush.opacity;live.style.mixBlendMode=l.blend||'normal';
@@ -1253,7 +1258,7 @@ function endStroke(e){
 function cancelStroke(){holdDesk(false);if(!S)return;const s=S;S=null;clearTimeout(s.qt);clearTimeout(s.et);if(s.kind==='pan')return;
   if(s.kind==='qeye'){qeyeEnd(s,false);return;}
   if(s.kind==='lasso'){clearLive();return;}
-  if(s.kind==='fdrag'){if(FLOAT){Object.assign(FLOAT,s.orig);paintFloat();}return;}if(s.kind!=='tap'){const e=hist.pop();if(e)applyEntry(e);clearLive();if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';updUndo();}}
+  if(s.kind==='fdrag'){if(FLOAT){Object.assign(FLOAT,s.orig);paintFloat();}return;}if(s.kind!=='tap'){const e=hist.pop();if(e)freeEntry(applyEntry(e));clearLive();if(s.kind==='eraser')s.g.globalCompositeOperation='source-over';updUndo();}}
 addEventListener('pointermove',e=>{
   if(D&&e.pointerId===D.pid){objMove(e);return;}
   if(!S||e.pointerId!==S.pid||S.kind==='tap')return;
@@ -1664,7 +1669,7 @@ function showOut(items){
 async function exportPages(mode){
   commitFloat();toast('画像を作っています…',30000);await prepareExport();const t=safeName(work.title),n=work.pages.length,items=[];
   const add=async(c,name)=>items.push({blob:await canvasBlob(c,'image/png'),name});
-  if(mode==='one'){const i=work.pages.indexOf(cur.page)+1;await add(renderPage(cur.page,1.5),`${t}_${i}.png`);}
+  if(mode==='one'){const i=work.pages.indexOf(cur.page)+1,rc=renderPage(cur.page,1.5);await add(rc,`${t}_${i}.png`);freeC(rc);}
   else if(mode==='long'){const k=Math.min(1.5,Math.sqrt(16e6/(PW*PH*n)),16000/(PH*n)),ph=Math.round(PH*k),c=newCanvas(PW*k,ph*n),g=c.getContext('2d');
     work.pages.forEach((p,i)=>{const rc=renderPage(p,k);g.drawImage(rc,0,ph*i);freeC(rc);});await add(c,`${t}_全${n}ページ.png`);}
   else if(mode==='toon'){
@@ -1674,7 +1679,7 @@ async function exportPages(mode){
       for(let i=Math.floor(y0/PH);i<n&&i*PH<y0+h;i++){const rc=renderPage(work.pages[i],1);g.drawImage(rc,0,i*PH-y0);freeC(rc);}
       items.push({blob:await canvasBlob(c,'image/jpeg',.92),name:`${t}_${String(j+1).padStart(2,'0')}.jpg`,type:'image/jpeg'});}
   }
-  else for(let i=0;i<n;i++)await add(renderPage(work.pages[i],1.5),`${t}_${i+1}.png`);
+  else for(let i=0;i<n;i++){const rc=renderPage(work.pages[i],1.5);await add(rc,`${t}_${i+1}.png`);freeC(rc);}
   $('#toast').hidden=true;await deliverAll(items);
 }
 $('#outClose').onclick=()=>{$('#out').hidden=true;};
@@ -1850,7 +1855,8 @@ function applyUI(){
 }
 /* ================= 道具の縦の帯（試し中） ================= */
 const TB_ITEMS=[...$('.tbar').children].filter(c=>c.id!=='botFold');
-function applyStrip(){const on=!!TRY.v35strip,min=!!UI.stripMin,inn=$('#tsIn'),tb=$('.tbar'),fold=$('#botFold');
+function applyStrip(){if(TRY.v35strip&&!UI.bot)UI.bot=true;/* 縦の帯の間は下の帯をたたむ手段がないので、たたんだままにしない */
+  const on=!!TRY.v35strip,min=!!UI.stripMin,inn=$('#tsIn'),tb=$('.tbar'),fold=$('#botFold');
   if(on&&TB_ITEMS[0].parentNode!==inn)TB_ITEMS.forEach(c=>inn.appendChild(c));
   if(!on&&TB_ITEMS[0].parentNode!==tb)TB_ITEMS.forEach(c=>tb.insertBefore(c,fold));
   document.body.classList.toggle('strip',on);document.body.classList.toggle('strip-open',on&&!min);
@@ -1862,11 +1868,16 @@ $('#tsMin').onclick=()=>{setUI('stripMin',true);};$('#tsTab').onclick=()=>{setUI
 function applyFocus(){const on=!!UI.focus;document.body.classList.toggle('focus1',on);const b=$('#focusBtn');if(b)b.setAttribute('aria-pressed',String(on));focusNav();}
 function focusNav(moved){const n=$('#pnav');if(!n)return;const on=!!UI.focus&&!!work;n.hidden=!on;if(!on)return;
   const i=work.pages.indexOf(cur.page);$('#pNo').textContent=`${i+1} / ${work.pages.length}`;$('#pPrev').disabled=i<=0;$('#pNext').disabled=i>=work.pages.length-1;
-  if(moved&&!vrot&&zoom<=1.02)desk.scrollTop=0;}
-function focusGo(d){const i=work.pages.indexOf(cur.page),p=work.pages[i+d];if(!p)return;setCurPage(p);desk.scrollTop=0;desk.scrollLeft=0;}
+  /* ページが変わったら、拡大・回転の位置を新しいページで計算し直し、真ん中に持ってくる */
+  if(moved&&cur.page&&cur.page._sec){applyZoom();if(!vrot&&zoom<=1.02)desk.scrollTop=0;else cur.page._box.scrollIntoView({block:'center',inline:'center'});}}
+function focusGo(d){const i=work.pages.indexOf(cur.page),p=work.pages[i+d];if(!p)return;setCurPage(p);}
 $('#focusBtn').onclick=()=>{const p=cur.page;setUI('focus',!UI.focus);toast(UI.focus?'1ページ集中：今のページだけ表示します（◀ ▶ で移動）':'全ページを縦に並べて表示します',1600);
   if(p&&p._sec)requestAnimationFrame(()=>p._sec.scrollIntoView({block:'start'}));};
-$('#pPrev').onclick=()=>focusGo(-1);$('#pNext').onclick=()=>focusGo(1);
+/* 描いている途中・手のひらで触れたときは ◀ ▶ を無視する */
+$('#pnav').addEventListener('pointerdown',e=>{$('#pnav')._palm=e.pointerType==='touch'&&(e.width||0)>40;},true);
+const pnavOk=()=>!S&&!$('#pnav')._palm;
+$('#pPrev').onclick=()=>{if(pnavOk())focusGo(-1);};$('#pNext').onclick=()=>{if(pnavOk())focusGo(1);};
+$('#pAdd').onclick=()=>{if(!pnavOk())return;const i=work.pages.indexOf(cur.page);pushPages();const np=newPage(false);work.pages.splice(i+1,0,np);buildPages();setCurPage(np);markDirty();toast(`${i+2}ページ目を足しました`,1400);};
 $('#pNo').onclick=()=>{sheet=sheet==='pages'?null:'pages';renderSheet();};
 $('#topFold').onclick=()=>setUI('top',false);$('#topTab').onclick=()=>setUI('top',true);
 $('#botFold').onclick=()=>setUI('bot',false);$('#botTab').onclick=()=>setUI('bot',true);
@@ -2110,8 +2121,10 @@ function qGetSize(){return tool==='eraser'?eraser.size:brush.size;}
 function qSetSize(v){if(tool==='eraser')eraser.size=v;else brush.size=v;updToolNums();}
 function updToolNums(){[['pen',brush.size],['eraser',eraser.size]].forEach(([t,v])=>$$(`.tb[data-tool="${t}"]`).forEach(b=>{let n=$('.tbn',b);if(!n){n=document.createElement('b');n.className='tbn';b.appendChild(n);}if(n.textContent!==String(v))n.textContent=v;}));}
 function qbarVis(){updToolNums();const q=$('#qbar');if(!q)return;/* 下に横向きのときは、道具の窓（同じつまみがある）を開いている間は隠す */
-  const on=TRY.v30side&&!!work&&DRAWT.includes(tool)&&!(TRY.v34low&&sheet);if(q.hidden!==!on)q.hidden=!on;
-  const low=on&&!!TRY.v34low;q.classList.toggle('low',low);document.body.classList.toggle('qlow',low);if(on)qbarRender();}
+  const on=TRY.v30side&&!!work&&DRAWT.includes(tool)&&!(TRY.v34low&&sheet),was=!q.hidden;if(q.hidden!==!on)q.hidden=!on;
+  const low=on&&!!TRY.v34low;q.classList.toggle('low',low);document.body.classList.toggle('qlow',low);
+  /* 中身の作り直しは、出たとき・道具や向きが変わったときだけ（押している途中のボタンを消さない） */
+  const key=tool+'|'+low;if(on&&(!was||q._key!==key)){q._key=key;qbarRender();}else if(on)qbarUpd();}
 function qbarRender(){const q=$('#qbar'),op=tool!=='eraser',[a,b]=qRange(),sz=qGetSize(),H=q.classList.contains('low');
   const t=Math.log(sz/a)/Math.log(b/a),ou=(brush.opacity-.05)/.95;
   if(H)q.innerHTML=`<div class="qrow"><button class="qpm" data-pm="size" data-d="-1" aria-label="細く">−</button><div class="qtrack" data-q="size" aria-label="太さ"><i class="qfill" style="width:${t*100}%"></i><i class="qknob" style="left:${t*100}%"></i></div><button class="qpm" data-pm="size" data-d="1" aria-label="太く">＋</button><button class="qnum" data-q="size" aria-label="太さ（押すとよく使う値）">${sz}<small>px</small></button></div>`+
@@ -2128,7 +2141,7 @@ function qbarRender(){const q=$('#qbar'),op=tool!=='eraser',[a,b]=qRange(),sz=qG
     tr.onpointerup=tr.onpointercancel=()=>{tr.onpointermove=null;};});
   $$('.qnum',q).forEach(n=>n.onclick=e=>{e.stopPropagation();qPop(n.dataset.q,n);});
   /* −/＋：1ずつ。押したままで続けて変わる（0.4秒後から） */
-  $$('.qpm',q).forEach(bt=>{const step=()=>{const d=+bt.dataset.d;if(bt.dataset.pm==='size'){const[a,b]=qRange();qSetSize(Math.max(a,Math.min(b,qGetSize()+d)));}else brush.opacity=Math.max(.05,Math.min(1,Math.round(brush.opacity*100+d)/100));qbarUpd();qbarSoonSheet();};
+  $$('.qpm',q).forEach(bt=>{const step=()=>{if(!bt.isConnected){stop();return;}const d=+bt.dataset.d;if(bt.dataset.pm==='size'){const[a,b]=qRange();qSetSize(Math.max(a,Math.min(b,qGetSize()+d)));}else brush.opacity=Math.max(.05,Math.min(1,Math.round(brush.opacity*100+d)/100));qbarUpd();qbarSoonSheet();};
     let t1=0,t2=0;const stop=()=>{clearTimeout(t1);clearInterval(t2);};
     bt.onpointerdown=e=>{e.preventDefault();e.stopPropagation();closeQpop();if(e.pointerType==='touch'&&(e.width||0)>40)return;step();stop();t1=setTimeout(()=>{t2=setInterval(step,70);},400);try{bt.setPointerCapture(e.pointerId);}catch(_){}};
     bt.onpointerup=bt.onpointercancel=bt.onlostpointercapture=stop;});
@@ -2168,8 +2181,8 @@ function openTry(){
 $('#tryBtn').onclick=openTry;
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v40',pages:[
-`確認部屋 v40（Claudeより）
+const ROOM={ver:'v41',pages:[
+`確認部屋 v41（Claudeより）
 10分ほどで終わります。1ページずつ下へ。
 合わない機能は、マイギャラリーの
 「🧪 試し中の機能」でオフにできます。`,
@@ -2180,7 +2193,11 @@ const ROOM={ver:'v40',pages:[
 　「◀」で戻れること
 3. 真ん中の「2 / 10」のような番号を押す
 　→ ページの一覧が開くこと
-4. もう一度「1枚」を押す
+4. 下の「＋」→ 次にページが足される
+5. ほかのページで描いてから ▶ で移り
+　2本指タップ → 描いたページへ戻って
+　取り消される（「◯ページ目」と出る）
+6. もう一度「1枚」を押す
 　→ いつもの縦長の表示に戻ること`,
 `② 太さ・不透明度（下に横向き）
 1. 左の帯の「ペン」を押し、窓を閉じる
