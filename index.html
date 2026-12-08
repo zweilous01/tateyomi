@@ -355,19 +355,28 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
 #kcorn .ck{position:absolute;width:calc(34px / var(--s));height:calc(34px / var(--s));margin:calc(-17px / var(--s)) 0 0 calc(-17px / var(--s));border-radius:50%;background:#fff;border:calc(4px / var(--s)) solid #f08a24;box-shadow:0 0 0 calc(1px / var(--s)) rgb(0 0 0 / .3);pointer-events:auto;touch-action:none;cursor:grab}
 #selbox.kbox .ch{display:block}
 #selbox.kbox .handle{display:none}
-/* 参照ウィンドウ */
-#refWin{position:absolute;z-index:8;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgb(0 0 0 / .22);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
-#refWin[hidden]{display:none}#refWin.drag{opacity:.85}
-#rwHead{display:flex;align-items:center;gap:2px;padding:2px 4px;border-bottom:1px solid var(--line);cursor:grab;flex:none}
-#rwHead .ib{width:42px;height:42px;font-size:20px;color:var(--fg)}#rwHead .ib:disabled{opacity:.3}
-#rwNo{min-width:40px;text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
-.rwgrip{flex:1;align-self:stretch;background:radial-gradient(circle,var(--line) 1.4px,transparent 1.6px) center/8px 8px}
-#rwView{position:relative;flex:1;min-height:0;background:var(--chip);overflow:hidden;touch-action:none}
+/* 参照ウィンドウ：ふだんは絵だけ。触るとボタン（.ui）が出る */
+#refWin{position:absolute;z-index:8;border-radius:8px;box-shadow:0 4px 16px rgb(0 0 0 / .28);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;background:#3a3d43}
+#refWin[hidden]{display:none}
+#rwView{position:absolute;inset:0;touch-action:none}
 #rwCv{position:absolute;inset:0;width:100%;height:100%;display:block}
-#rwLbl{position:absolute;left:6px;bottom:6px;font-size:11px;padding:2px 6px;border-radius:6px;background:rgb(0 0 0 / .55);color:#fff;pointer-events:none}
-#rwRing{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0 / .5),0 2px 6px rgb(0 0 0 / .3);pointer-events:none}
-.rwmsg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;font-size:13px;color:var(--muted);padding:8px}.rwmsg[hidden]{display:none}.rwmsg p{margin:0}.rwmsg .chip{min-height:44px}
-#rwSize{position:absolute;right:0;bottom:0;width:30px;height:30px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 52%,var(--muted) 52%,var(--muted) 58%,transparent 58%,transparent 70%,var(--muted) 70%,var(--muted) 76%,transparent 76%)}
+#rwUi{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .18s}
+#refWin.ui #rwUi,#refWin.empty #rwUi{opacity:1}
+#refWin.ui #rwUi>*,#refWin.empty #rwUi>*{pointer-events:auto}
+.rwb{position:absolute;width:40px;height:40px;border:0;border-radius:50%;background:rgb(30 32 36 / .62);color:#fff;font-size:20px;display:grid;place-items:center;padding:0}
+.rwb[hidden]{display:none}.rwb .ic{width:22px;height:22px}
+#rwMode{left:6px;top:6px}#rwMenuBtn{left:52px;top:6px;font-weight:700}#rwClose{right:6px;top:6px;font-size:17px}
+#rwPrev{left:6px;top:calc(50% - 20px)}#rwNext{right:6px;top:calc(50% - 20px)}
+#rwBar{position:absolute;left:50%;top:0;transform:translateX(-50%);width:max(64px,22%);height:44px;display:grid;place-items:center;cursor:grab;touch-action:none}
+#rwBar span{width:46px;height:6px;border-radius:3px;background:rgb(255 255 255 / .9);box-shadow:0 0 0 1px rgb(0 0 0 / .35)}
+#rwNo{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgb(30 32 36 / .62);color:#fff;white-space:nowrap;pointer-events:none!important}
+.rwcorner{position:absolute;bottom:0;width:36px;height:36px;touch-action:none}
+#rwSizeR{right:0;cursor:nwse-resize;background:linear-gradient(135deg,transparent 55%,#fff 55%,#fff 61%,transparent 61%,transparent 72%,#fff 72%,#fff 78%,transparent 78%)}
+#rwSizeL{left:0;cursor:nesw-resize;background:linear-gradient(225deg,transparent 55%,#fff 55%,#fff 61%,transparent 61%,transparent 72%,#fff 72%,#fff 78%,transparent 78%)}
+#rwRing{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0 / .5),0 2px 8px rgb(0 0 0 / .35);pointer-events:none}
+.rwmsg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;font-size:13px;color:#e7ebf0;padding:48px 8px 8px}.rwmsg[hidden]{display:none}.rwmsg p{margin:0}.rwmsg .chip{min-height:44px}
+#rwMenuPop{position:fixed;z-index:66;display:grid;gap:6px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgb(0 0 0 / .22)}
+#rwMenuPop .chip{min-height:44px;justify-content:flex-start}#rwMenuPop small{opacity:.7;font-size:11px;margin-left:2px}#rwMenuPop .chip.armed{background:var(--danger);color:#fff}
 #refpop{position:fixed;inset:0;z-index:65;background:rgb(0 0 0 / .25);display:grid;place-items:center;padding:16px;touch-action:none}
 #refpop .cbox{width:min(520px,100%);max-height:calc(100% - 20px);overflow-y:auto;background:var(--surface);border-radius:16px;padding:12px;display:grid;gap:10px;box-shadow:0 10px 30px rgb(0 0 0 / .3);touch-action:pan-y}
 #refpop .chip{min-height:44px}#refpop .sub{font-size:12px;font-weight:700;color:var(--muted)}
@@ -376,7 +385,6 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
 .rfth{width:72px;height:72px;padding:0;border:2px solid var(--line);border-radius:10px;background:var(--chip);overflow:hidden;display:grid;place-items:center}
 .rfth.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .rfth img{width:100%;height:100%;object-fit:cover;display:block}
-.rflive{font-size:12px;font-weight:700;color:var(--accent);line-height:1.3}
 .rfx{position:absolute;right:-6px;top:-6px;min-width:30px;height:30px;padding:0 6px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:700;color:var(--fg)}
 .rfx.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
 </style>
@@ -417,11 +425,16 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
     <aside id="tstrip" hidden aria-label="道具の帯"><button class="ib tsmin" id="tsMin" aria-label="道具の帯を小さくする" data-ic="chevL"></button><div id="tsIn"></div></aside>
     <button id="tsTab" hidden aria-label="道具の帯を出す">道具</button>
     <div id="refWin" hidden role="dialog" aria-label="参照ウィンドウ">
-      <div id="rwHead"><button class="ib" id="rwPrev" aria-label="前の絵">‹</button><span id="rwNo">0</span><button class="ib" id="rwNext" aria-label="次の絵">›</button><span class="rwgrip" aria-hidden="true"></span><button class="ib" id="rwAdd" aria-label="絵を足す・外す">＋</button><button class="ib" id="rwClose" aria-label="参照ウィンドウを閉じる">✕</button></div>
-      <div id="rwView"><canvas id="rwCv"></canvas><span id="rwLbl" hidden></span><div id="rwRing" hidden></div>
-        <div id="rwEmpty" class="rwmsg"><p>見本にしたい絵を<br>足してください</p><button class="chip go" id="rwEmptyAdd">＋ 絵を足す</button></div>
-        <div id="rwErr" class="rwmsg" hidden><p>この絵を読み込めませんでした<br>（＋ から外せます）</p></div></div>
-      <div id="rwSize" aria-label="大きさを変える"></div>
+      <div id="rwView"><canvas id="rwCv"></canvas><div id="rwRing" hidden></div>
+        <div id="rwEmpty" class="rwmsg" hidden><p>資料がありません</p><button class="chip go" id="rwEmptyAdd">＋ 資料を追加</button></div>
+        <div id="rwErr" class="rwmsg" hidden><p>この資料を読み込めませんでした<br>（⋮ から削除できます）</p></div></div>
+      <div id="rwUi">
+        <div id="rwBar" aria-label="移動バー（つかんで動かす）"><span></span></div>
+        <button class="rwb" id="rwMode"></button><button class="rwb" id="rwMenuBtn" aria-label="メニュー">⋮</button><button class="rwb" id="rwClose" aria-label="参照ウィンドウを閉じる">✕</button>
+        <button class="rwb" id="rwPrev" aria-label="前の資料">‹</button><button class="rwb" id="rwNext" aria-label="次の資料">›</button>
+        <span id="rwNo"></span>
+        <div class="rwcorner" id="rwSizeL" aria-label="窓の角（大きさを変える）"></div><div class="rwcorner" id="rwSizeR" aria-label="窓の角（大きさを変える）"></div>
+      </div>
     </div>
     <button class="unfold" id="topTab" hidden data-ic="chev">上の帯</button>
     <button class="unfold" id="botTab" hidden data-ic="chevU">道具</button>
@@ -2056,7 +2069,7 @@ const HELP=[
  ['太さ・不透明度のつまみ',[['数字を押す','数字を打って決める・よく使う値を選ぶ'],['−/＋ を押したまま','続けて変わる']]],
  ['レイヤー・ページ',[['レイヤーの帯を長押し','つかんで並べ替え'],['レイヤーの帯を押して動かさずに離す','くわしい設定'],['上の帯の「1枚」','今のページだけ表示（◀ ▶ で移動、＋で足す）'],['文字を別のページの上までドラッグ','そのページへ移す']]],
  ['写真・文字',[['写真の棚の写真を上へスワイプ','ページに貼る'],['「移動」で文字・写真を動かす','ページの真ん中などにそろう線が出る']]],
- ['参照ウィンドウ（上の帯の「参照」）',[['窓の上の帯（つぶつぶ）をつかむ','窓を動かす。右下の角で大きさを変える'],['‹ ›','見本の絵を切り替える。＋で足す・外す'],['窓の中を1本指で動かす・2本指で広げる','絵を動かす・拡大（2回タップで元に戻す）'],['窓の中を長押し','その場所の色を取る（スポイトの道具ならタップでも）']]],
+ ['参照ウィンドウ（上の帯の「参照」）',[['窓を1回タップ','ボタンを出す・消す（指を離して少しすると消える）'],['上のまん中の移動バーをつかむ','窓を動かす。左下・右下の角で大きさ（絵の縦横の比のまま）'],['左上のボタン','資料モード（参考の絵）とキャンバスモード（今のページ全体）の切り替え。⋮で資料の追加・削除・位置のリセット'],['窓の中を1本指・2本指で','絵を動かす・拡大と回転（2回タップで元に戻す）'],['窓の中を長押し','クイックスポイト：指の上の丸の色を取る（離すと決まる）']]],
  ['キーボード（つないだとき）',[['b / e / g / u / i / l / v','ペン / 消しゴム / 塗りつぶし / 図形 / スポイト / 範囲選択 / 移動']]]];
 function helpSheet(){
   sheetEl.innerHTML=head('便利な操作の一覧','忘れたらいつでもここで')+HELP.map(([t,rows])=>`<div class="hgrp"><b>${t}</b>${rows.map(([a,b])=>`<div class="hrow"><span>${a}</span><small>${b}</small></div>`).join('')}</div>`).join('');
@@ -2247,145 +2260,194 @@ function openTry(){
 }
 $('#tryBtn').onclick=openTry;
 
-/* ================= 参照ウィンドウ（アイビスの参照ウィンドウ・クリスタのサブビュー・Procreateの参照と同じ役目）================= */
-/* 見本の絵を小さな窓に出す。絵は全部の作品で共通（meta/refs）。窓の開閉・場所・大きさ・何枚目かはこのiPadに覚える */
-let refs=[];const RW={open:false,x:null,y:null,w:280,h:260,idx:0};
+/* ================= 参照ウィンドウ（アイビスペイントの参照ウィンドウに合わせる。調べたこと：docs/kaizen/shiryou/ibispaint.md「参照ウィンドウ」）================= */
+/* ふだんは絵だけ（ボタンは触ったときだけ出る）。窓の形は絵の縦横に合わせる。資料は全部の作品で共通（meta/refs）。開閉・場所・大きさ・モードはこのiPadに覚える */
+let refs=[];const RW={open:false,x:null,y:null,w:300,h:300,idx:0,mode:'canvas'};
 try{Object.assign(RW,JSON.parse(localStorage.getItem('tyk-ref')||'{}'));}catch(e){}
-const rwEl=$('#refWin'),rwView=$('#rwView'),rwCv=$('#rwCv'),RW_MAX=30;
-let rwT=null,rwLiveC=null,rwPC=null,rwLong=null,rwG=null,rwTap=0;const rwP=new Map();
+if(RW.mode!=='ref')RW.mode='canvas';
+const rwEl=$('#refWin'),rwView=$('#rwView'),rwCv=$('#rwCv'),RW_MAX=30,RW_MINW=200,RW_MINH=150;
+const rwTs=new Map();let rwLiveC=null,rwPC=null,rwUiT=null,rwShaped=null,rwLiveT=null;
 function saveRW(){try{localStorage.setItem('tyk-ref',JSON.stringify(RW));}catch(e){}}
-async function loadRefs(){try{const m=await Store.getDoc('meta','refs');refs=((m&&m.items)||[]).filter(x=>x&&(x.live||x.key));}catch(e){refs=[];}}
-async function saveRefs(){try{await Store.setDoc('meta','refs',{items:refs});}catch(e){toast('参照の絵を覚えられませんでした');}}
-function rwCur(){if(!refs.length)return null;RW.idx=clamp(RW.idx|0,0,refs.length-1);return refs[RW.idx];}
+async function loadRefs(){try{const m=await Store.getDoc('meta','refs');refs=((m&&m.items)||[]).filter(x=>x&&x.key);}catch(e){refs=[];}}
+async function saveRefs(){try{await Store.setDoc('meta','refs',{items:refs.map(({id,key,own,w,h})=>({id,key,own,w,h}))});}catch(e){toast('資料を覚えられませんでした');}}
 const srcW=s=>s?(s.naturalWidth||s.width||0):0, srcH=s=>s?(s.naturalHeight||s.height||0):0;
-function rwSrc(it){if(!it)return null;if(it.live){if(!rwLiveC&&cur.page)rwLiveRender();return rwLiveC;}return getImg(it.key);}
+function rwItem(){if(RW.mode==='canvas')return{id:'canvas',canvas:true};if(!refs.length)return null;RW.idx=clamp(RW.idx|0,0,refs.length-1);return refs[RW.idx];}
 function rwLiveRender(){if(!cur.page)return;const c=renderPage(cur.page,1);if(rwLiveC&&rwLiveC!==c)freeC(rwLiveC);rwLiveC=c;rwLiveC._pid=cur.page.id;}
-/* 今のページ（そのまま）：描き終えて少ししてから描き直す（描いている間は待つ） */
-let rwLiveT=null;
-function refLiveSoon(){try{const it=RW.open&&rwCur();if(!it||!it.live)return;clearTimeout(rwLiveT);rwLiveT=setTimeout(()=>{if(S){refLiveSoon();return;}const pid=rwLiveC&&rwLiveC._pid;rwLiveRender();if(pid!==(cur.page&&cur.page.id))rwT=null;rwDraw();},450);}catch(e){}}
-function applyRef(){const on=!!(RW.open&&work);rwEl.hidden=!on;const b=$('#refBtn');if(b)b.setAttribute('aria-pressed',String(on));if(on){const it=rwCur();if(it&&it.live&&cur.page&&(!rwLiveC||rwLiveC._pid!==cur.page.id)){rwLiveRender();rwT=null;}placeRW();rwDraw();}}
-function placeRW(){const wrap=$('#deskWrap'),W=wrap.clientWidth,H=wrap.clientHeight;if(!W||!H)return;
-  const left0=document.body.classList.contains('strip-open')?78:10;
-  const w=Math.round(clamp(RW.w,240,Math.max(240,W-16))),h=Math.round(clamp(RW.h,170,Math.max(170,H-16)));
+function rwSrc(it){if(!it)return null;if(it.canvas){if(!rwLiveC||!cur.page||rwLiveC._pid!==cur.page.id)rwLiveRender();return rwLiveC;}const im=getImg(it.key);if(!im._rw){im._rw=1;im._ready.then(()=>{im._settled=true;});}return im;}
+/* キャンバスモード：描き終えて少ししてから描き直す（描いている間は待つ） */
+function refLiveSoon(){try{if(!RW.open||RW.mode!=='canvas'||rwEl.hidden)return;clearTimeout(rwLiveT);rwLiveT=setTimeout(()=>{if(S){refLiveSoon();return;}rwLiveRender();rwDraw();},450);}catch(e){}}
+function deskSize(){const w=$('#deskWrap');return{W:w.clientWidth,H:w.clientHeight};}
+function applyRef(){const on=!!(RW.open&&work);rwEl.hidden=!on;const b=$('#refBtn');if(b)b.setAttribute('aria-pressed',String(on));if(!on){rwMenuClose();return;}placeRW();rwDraw();}
+function placeRW(){const{W,H}=deskSize();if(!W||!H)return;const left0=document.body.classList.contains('strip-open')?78:10;
+  const w=Math.round(Math.min(Math.max(RW.w,RW_MINW),Math.max(RW_MINW,W-16))),h=Math.round(Math.min(Math.max(RW.h,RW_MINH),Math.max(RW_MINH,H-16)));
   const x=Math.round(clamp(RW.x==null?left0:RW.x,0,Math.max(0,W-w))),y=Math.round(clamp(RW.y==null?10:RW.y,0,Math.max(0,H-h)));
   Object.assign(rwEl.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});}
-function rwFit(src,id){const vw=rwView.clientWidth,vh=rwView.clientHeight,sw=srcW(src),sh=srcH(src);if(!vw||!vh||!sw||!sh)return;
-  const s=Math.min(vw/sw,vh/sh);rwT={id,s,fs:s,tx:(vw-sw*s)/2,ty:(vh-sh*s)/2,vw,vh};}
-function rwDraw(){if(rwEl.hidden)return;const it=rwCur(),n=refs.length,dpr=devicePixelRatio||1;
-  $('#rwNo').textContent=n?`${RW.idx+1} / ${n}`:'0';$('#rwPrev').disabled=n<2;$('#rwNext').disabled=n<2;
-  const vw=rwView.clientWidth,vh=rwView.clientHeight,c=rwCv,g=c.getContext('2d');
+/* 窓の形を絵の縦横に合わせる（長い辺の長さは今のまま。机からはみ出すときは縮める） */
+function rwShapeTo(src){const sw=srcW(src),sh=srcH(src);if(!sw||!sh)return;const r=sw/sh,{W,H}=deskSize(),L=Math.max(RW.w,RW.h);
+  let w=r>=1?L:L*r,h=r>=1?L/r:L;let k=Math.max(1,RW_MINW/w,RW_MINH/h);w*=k;h*=k;k=Math.min(1,(W-16)/w,(H-16)/h);w*=k;h*=k;
+  RW.w=Math.round(w);RW.h=Math.round(h);saveRW();placeRW();}
+function rwFitT(src,vw,vh){const sw=srcW(src),sh=srcH(src),s=Math.min(vw/sw,vh/sh);return{s,rot:0,tx:(vw-sw*s)/2,ty:(vh-sh*s)/2,vw,vh,fit:true};}
+function rwDraw(){if(rwEl.hidden)return;const it=rwItem(),dpr=devicePixelRatio||1,vw=rwView.clientWidth,vh=rwView.clientHeight,c=rwCv,g=c.getContext('2d');
+  const n=refs.length,ref=RW.mode==='ref';
+  $('#rwNo').textContent=ref?(n?`${RW.idx+1} / ${n}`:'資料 0'):'キャンバス';
+  $('#rwPrev').hidden=!ref||n<2;$('#rwNext').hidden=!ref||n<2;
+  const mb=$('#rwMode');mb.innerHTML=ref?RWIC.canvas:RWIC.photo;mb.setAttribute('aria-label',ref?'キャンバスモードにする（今のページ全体を見る）':'資料モードにする（参考の絵を見る）');
+  rwEl.classList.toggle('empty',!it);$('#rwEmpty').hidden=!!it;$('#rwErr').hidden=true;
   if(c.width!==Math.round(vw*dpr)||c.height!==Math.round(vh*dpr)){c.width=Math.max(1,Math.round(vw*dpr));c.height=Math.max(1,Math.round(vh*dpr));}
-  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
-  const msg=$('#rwEmpty');msg.hidden=!!it;$('#rwErr').hidden=true;$('#rwLbl').textContent=it&&it.live?'今のページ（そのまま）':'';$('#rwLbl').hidden=!(it&&it.live);
-  if(!it)return;const src=rwSrc(it);
-  if(!src||!srcW(src)){if(src&&src._ready&&!src.complete){src._ready.then(()=>{if(rwCur()===it){rwT=null;rwDraw();}});}else $('#rwErr').hidden=false;return;}
-  /* 窓の大きさが変わったら、絵の真ん中を保ったまま合わせ直す */
-  if(rwT&&rwT.id===it.id&&(rwT.vw!==vw||rwT.vh!==vh)){const zoomed=rwT.s/rwT.fs;rwFit(src,it.id);if(zoomed>1.01){const s=rwT.fs*zoomed;rwT.tx=vw/2-(vw/2-rwT.tx)*(s/rwT.s);rwT.ty=vh/2-(vh/2-rwT.ty)*(s/rwT.s);rwT.s=s;}}
-  if(!rwT||rwT.id!==it.id)rwFit(src,it.id);if(!rwT)return;
-  g.setTransform(dpr*rwT.s,0,0,dpr*rwT.s,dpr*rwT.tx,dpr*rwT.ty);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(src,0,0);}
-function refShow(i){if(!refs.length)return;RW.idx=(i+refs.length)%refs.length;rwT=null;saveRW();const it=rwCur();if(it&&it.live)rwLiveRender();rwDraw();}
-function refOpen(on){RW.open=on;saveRW();applyRef();if(on&&!refs.length)toast('参照ウィンドウ：「＋ 絵を足す」で見本の絵を選べます',2600);}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);if(!it||!vw||!vh)return;
+  const src=rwSrc(it);
+  if(!src||!srcW(src)){if(src&&src._ready&&!src._settled)src._ready.then(()=>{src._settled=true;}).then(()=>{if(rwItem()&&rwItem().id===it.id)rwDraw();});else $('#rwErr').hidden=false;return;}
+  if(rwShaped!==it.id){rwShaped=it.id;rwShapeTo(src);rwDraw();return;}
+  let t=rwTs.get(it.id);
+  if(!t||t.fit&&(t.vw!==vw||t.vh!==vh)){t=rwFitT(src,vw,vh);rwTs.set(it.id,t);}
+  else if(t.vw!==vw){const k=vw/t.vw;t.s*=k;t.tx*=k;t.ty*=k;t.vw=vw;t.vh=vh;}
+  const cs=Math.cos(t.rot)*t.s,sn=Math.sin(t.rot)*t.s;
+  g.setTransform(dpr*cs,dpr*sn,-dpr*sn,dpr*cs,dpr*t.tx,dpr*t.ty);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(src,0,0);}
+function rwT(){const it=rwItem();return it?rwTs.get(it.id):null;}
+function rwToImg(t,p){const dx=p.x-t.tx,dy=p.y-t.ty,c=Math.cos(t.rot),s=Math.sin(t.rot);return{x:(c*dx+s*dy)/t.s,y:(-s*dx+c*dy)/t.s};}
+const RWIC={photo:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01"/></svg>',
+  canvas:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 7h6M9 11h6M9 15h4"/></svg>'};
+/* ボタンは触ったときだけ出す。指を離して少しすると消える */
+function rwUi(on,later){clearTimeout(rwUiT);if(on){rwEl.classList.add('ui');if(later)rwUiT=setTimeout(()=>{if(!$('#rwMenuPop')&&!rwEl.classList.contains('drag'))rwEl.classList.remove('ui');},2600);}else rwEl.classList.remove('ui');}
+function refShow(i){if(!refs.length)return;RW.mode='ref';RW.idx=(i+refs.length)%refs.length;saveRW();rwDraw();}
+function refOpen(on){RW.open=on;saveRW();applyRef();if(on)rwUi(true,true);}
 $('#refBtn').onclick=()=>refOpen(!RW.open);
 $('#rwClose').onclick=()=>refOpen(false);
-$('#rwPrev').onclick=()=>refShow(RW.idx-1);$('#rwNext').onclick=()=>refShow(RW.idx+1);
-$('#rwAdd').onclick=openRefPop;$('#rwEmptyAdd').onclick=openRefPop;
-['pointerdown','touchstart'].forEach(t=>rwEl.addEventListener(t,e=>e.stopPropagation()));
-/* 窓を動かす（上の帯をつかむ）・大きさを変える（右下の角） */
-function rwDragWire(el,mode){el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||S)return;if(e.pointerType==='touch'&&(e.width||0)>40)return;e.preventDefault();
-  const r=rwEl.getBoundingClientRect(),wr=$('#deskWrap').getBoundingClientRect(),st={x:e.clientX,y:e.clientY,X:r.left-wr.left,Y:r.top-wr.top,w:r.width,h:r.height};
-  try{el.setPointerCapture(e.pointerId);}catch(_){}rwEl.classList.add('drag');
-  const mv=ev=>{if(ev.pointerId!==e.pointerId)return;const dx=ev.clientX-st.x,dy=ev.clientY-st.y;
-    if(mode==='move'){RW.x=st.X+dx;RW.y=st.Y+dy;}else{RW.x=st.X;RW.y=st.Y;RW.w=st.w+dx;RW.h=st.h+dy;}placeRW();if(mode!=='move')rwDraw();};
-  const up=ev=>{if(ev.pointerId!==e.pointerId)return;el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);rwEl.classList.remove('drag');
-    const r2=rwEl.getBoundingClientRect(),wr2=$('#deskWrap').getBoundingClientRect();RW.x=r2.left-wr2.left;RW.y=r2.top-wr2.top;RW.w=r2.width;RW.h=r2.height;saveRW();rwDraw();};
-  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});}
-rwDragWire($('#rwHead'),'move');rwDragWire($('#rwSize'),'size');
-/* 窓の中：1本指で絵を動かす・2本指で拡大・2回タップで元の大きさ・長押しで色を取る（スポイトの道具ならタップでも） */
-const rwLocal=e=>{const r=rwView.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
-rwView.addEventListener('pointerdown',e=>{e.preventDefault();if(S||!rwT)return;if(e.pointerType==='touch'&&(e.width||0)>40)return;
-  try{rwView.setPointerCapture(e.pointerId);}catch(_){}rwP.set(e.pointerId,rwLocal(e));clearTimeout(rwLong);
-  if(rwP.size===1){const p=rwLocal(e);rwG={mode:'pan',p0:p,t0:{...rwT},mv:0,at:Date.now()};
-    rwLong=setTimeout(()=>{if(rwG&&rwG.mode==='pan'&&rwG.mv<8){rwG.mode='done';refPick(rwG.last||p);}},500);}
-  else if(rwP.size===2){const[a,b]=[...rwP.values()];rwG={mode:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},t0:{...rwT}};}
-  else rwG={mode:'done'};});
-rwView.addEventListener('pointermove',e=>{if(!rwP.has(e.pointerId)||!rwG||!rwT)return;const p=rwLocal(e);rwP.set(e.pointerId,p);
-  if(rwG.mode==='pan'){const dx=p.x-rwG.p0.x,dy=p.y-rwG.p0.y;rwG.mv=Math.max(rwG.mv,Math.hypot(dx,dy));rwG.last=p;if(rwG.mv<8)return;clearTimeout(rwLong);
-    rwT.tx=rwG.t0.tx+dx;rwT.ty=rwG.t0.ty+dy;rwDraw();}
-  else if(rwG.mode==='pinch'&&rwP.size>=2){const[a,b]=[...rwP.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},t0=rwG.t0;
-    const s=clamp(t0.s*d/rwG.d0,rwT.fs*.5,rwT.fs*24),ux=(rwG.m0.x-t0.tx)/t0.s,uy=(rwG.m0.y-t0.ty)/t0.s;rwT.s=s;rwT.tx=m.x-ux*s;rwT.ty=m.y-uy*s;rwDraw();}});
-function rwUp(e){if(!rwP.has(e.pointerId))return;rwP.delete(e.pointerId);clearTimeout(rwLong);const g=rwG;
-  if(g&&g.mode==='pan'&&g.mv<8&&Date.now()-g.at<350&&e.type==='pointerup'){const now=Date.now();
-    if(now-rwTap<320){rwTap=0;rwT=null;rwDraw();}else{rwTap=now;if(tool==='eye')refPick(rwLocal(e));}}
-  if(rwP.size===0)rwG=null;else if(g&&g.mode==='pinch')rwG={mode:'done'};}
-rwView.addEventListener('pointerup',rwUp);rwView.addEventListener('pointercancel',rwUp);
-function refPick(p){const it=rwCur(),src=rwSrc(it);if(!it||!rwT||!srcW(src))return;const x=Math.floor((p.x-rwT.tx)/rwT.s),y=Math.floor((p.y-rwT.ty)/rwT.s),sw=srcW(src),sh=srcH(src);
-  if(x<0||y<0||x>=sw||y>=sh){toast('絵の上を押してください');return;}
-  let d;try{if(src instanceof HTMLCanvasElement)d=src.getContext('2d').getImageData(x,y,1,1).data;
-    else{if(!rwPC||rwPC._k!==it.key){freeC(rwPC);rwPC=newCanvas(sw,sh);rwPC.getContext('2d').drawImage(src,0,0);rwPC._k=it.key;}d=rwPC.getContext('2d').getImageData(x,y,1,1).data;}}catch(e){toast('この絵からは色を取れませんでした');return;}
-  const a=d[3]/255,hex='#'+[0,1,2].map(i=>Math.round(d[i]*a+255*(1-a)).toString(16).padStart(2,'0')).join('');
-  setColor(hex);if(tool==='eye')setTool(lastDraw);if(sheet==='tool')renderSheet();
-  const ring=$('#rwRing');ring.style.left=p.x+'px';ring.style.top=p.y+'px';ring.style.background=hex;ring.hidden=false;clearTimeout(ring._t);ring._t=setTimeout(()=>ring.hidden=true,700);
-  toast('参照の絵から色を取りました',1400);}
-/* 絵を足す・外す窓 */
+$('#rwPrev').onclick=()=>{refShow(RW.idx-1);rwUi(true,true);};$('#rwNext').onclick=()=>{refShow(RW.idx+1);rwUi(true,true);};
+$('#rwMode').onclick=()=>{RW.mode=RW.mode==='ref'?'canvas':'ref';saveRW();rwDraw();rwUi(true,true);};
+$('#rwEmptyAdd').onclick=openRefPop;
+['pointerdown','touchstart','touchend','touchcancel'].forEach(t=>rwEl.addEventListener(t,e=>e.stopPropagation()));
+/* 移動バー・窓の角（左下・右下）：指は touch で受ける（iPadで確実に動かすため）。マウスは pointer で */
+function rwDrag(el,start,move,end){
+  el.addEventListener('touchstart',e=>{if(S||e.touches.length!==1)return;e.preventDefault();e.stopPropagation();const t0=e.changedTouches[0],id=t0.identifier,st=start(t0.clientX,t0.clientY);
+    const mv=ev=>{const t=[...ev.changedTouches].find(x=>x.identifier===id);if(!t)return;ev.preventDefault();move(st,t.clientX,t.clientY);};
+    const up=ev=>{if(![...ev.changedTouches].some(x=>x.identifier===id))return;el.removeEventListener('touchmove',mv);el.removeEventListener('touchend',up);el.removeEventListener('touchcancel',up);end(st);};
+    el.addEventListener('touchmove',mv,{passive:false});el.addEventListener('touchend',up);el.addEventListener('touchcancel',up);},{passive:false});
+  el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||S)return;e.preventDefault();e.stopPropagation();const st=start(e.clientX,e.clientY);try{el.setPointerCapture(e.pointerId);}catch(_){}
+    const mv=ev=>{if(ev.pointerId===e.pointerId)move(st,ev.clientX,ev.clientY);};
+    const up=ev=>{if(ev.pointerId!==e.pointerId)return;el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);end(st);};
+    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});}
+const rwBox=()=>{const r=rwEl.getBoundingClientRect(),wr=$('#deskWrap').getBoundingClientRect();return{x:r.left-wr.left,y:r.top-wr.top,w:r.width,h:r.height};};
+const rwStart=(x,y)=>{rwUi(true);rwEl.classList.add('drag');return{x,y,...rwBox()};};
+const rwStart2=(x,y)=>{const s=rwStart(x,y);s.x0=x;s.y0=y;return s;};
+const rwEnd=()=>{rwEl.classList.remove('drag');const b=rwBox();RW.x=b.x;RW.y=b.y;RW.w=b.w;RW.h=b.h;saveRW();rwDraw();rwUi(true,true);};
+rwDrag($('#rwBar'),rwStart2,(st,x,y)=>{RW.x=st.x+x-st.x0;RW.y=st.y+y-st.y0;placeRW();},rwEnd);
+/* 角：絵の縦横の比を保ったまま大きさを変える */
+function rwCorner(side){return(st,x,y)=>{const{W,H}=deskSize(),dx=(x-st.x0)*(side==='l'?-1:1),dy=y-st.y0;
+  let k=Math.max((st.w+dx)/st.w,(st.h+dy)/st.h);k=clamp(k,Math.max(RW_MINW/st.w,RW_MINH/st.h),Math.max(.1,Math.min((side==='l'?st.x+st.w:W-st.x)/st.w,(H-st.y)/st.h)));
+  RW.w=st.w*k;RW.h=st.h*k;RW.y=st.y;RW.x=side==='l'?st.x+st.w-RW.w:st.x;placeRW();rwDraw();};}
+['l','r'].forEach(c=>rwDrag($('#rwSize'+c.toUpperCase()),rwStart2,rwCorner(c),rwEnd));
+/* 窓の中：1本指で絵を動かす・2本指で拡大と回転・2回タップで元に戻す・長押しでクイックスポイト（スポイトの道具ならタップでも）・1回タップでボタンを出す／消す */
+const rwPts=new Map();let rwG=null,rwLong=null,rwLastTap=0;
+const rwLocal=(cx,cy)=>{const r=rwView.getBoundingClientRect();return{x:cx-r.left,y:cy-r.top};};
+function rwGStart(){const n=rwPts.size,t=rwT();clearTimeout(rwLong);const uiWas=rwEl.classList.contains('ui');rwUi(true);
+  if(!t){rwG={mode:'done'};return;}
+  if(n===1){const p=[...rwPts.values()][0];rwG={mode:'pan',p0:p,last:p,t0:{...t},mv:0,at:Date.now(),uiWas};
+    rwLong=setTimeout(()=>{if(rwG&&rwG.mode==='pan'&&rwG.mv<10){rwG.mode='eye';rwEye(rwG.last,false);}},500);}
+  else if(n===2){if(rwG&&rwG.mode==='eye')$('#rwRing').hidden=true;const[a,b]=[...rwPts.values()];
+    rwG={mode:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,a0:Math.atan2(b.y-a.y,b.x-a.x),m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},t0:{...t}};}
+  else rwG={mode:'done'};}
+function rwGMove(){const t=rwT();if(!rwG||!t)return;
+  if(rwG.mode==='pan'||rwG.mode==='eye'){const p=[...rwPts.values()][0];if(!p)return;rwG.last=p;
+    if(rwG.mode==='eye'){rwEye(p,false);return;}
+    const dx=p.x-rwG.p0.x,dy=p.y-rwG.p0.y;rwG.mv=Math.max(rwG.mv,Math.hypot(dx,dy));if(rwG.mv<10)return;clearTimeout(rwLong);
+    t.tx=rwG.t0.tx+dx;t.ty=rwG.t0.ty+dy;t.fit=false;rwDraw();}
+  else if(rwG.mode==='pinch'&&rwPts.size>=2){const[a,b]=[...rwPts.values()],t0=rwG.t0,d=Math.hypot(a.x-b.x,a.y-b.y)||1,m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    let rot=t0.rot+Math.atan2(b.y-a.y,b.x-a.x)-rwG.a0;const q=Math.PI/2,near=Math.round(rot/q)*q;if(Math.abs(rot-near)<.09)rot=near;/* 0°・90°…の近くで吸いつく */
+    const fs=Math.min(t.vw/srcW(rwSrc(rwItem()))||1,t.vh/srcH(rwSrc(rwItem()))||1),s=clamp(t0.s*d/rwG.d0,fs*.3,fs*24),u=rwToImg(t0,rwG.m0),c=Math.cos(rot)*s,sn=Math.sin(rot)*s;
+    Object.assign(t,{s,rot,tx:m.x-(c*u.x-sn*u.y),ty:m.y-(sn*u.x+c*u.y),fit:false});rwDraw();}}
+function rwGEnd(p,ok){clearTimeout(rwLong);const g=rwG;
+  if(g&&g.mode==='eye'&&rwPts.size===0){$('#rwRing').hidden=true;if(ok)rwEye(g.last,true);}
+  else if(g&&g.mode==='pan'&&ok&&g.mv<10&&Date.now()-g.at<350&&rwPts.size===0){const now=Date.now();
+    if(now-rwLastTap<320){rwLastTap=0;refReset();}else{rwLastTap=now;if(tool==='eye')rwEye(p,true);else if(g.uiWas){rwUi(false);rwG=null;return;}}}
+  if(rwPts.size===0){rwG=null;rwUi(true,true);}else if(g&&g.mode==='pinch')rwG={mode:'done'};}
+rwView.addEventListener('touchstart',e=>{e.preventDefault();if(S)return;for(const t of e.changedTouches){if((t.radiusX||0)>30)continue;rwPts.set(t.identifier,rwLocal(t.clientX,t.clientY));}rwGStart();},{passive:false});
+rwView.addEventListener('touchmove',e=>{e.preventDefault();let any=false;for(const t of e.changedTouches)if(rwPts.has(t.identifier)){rwPts.set(t.identifier,rwLocal(t.clientX,t.clientY));any=true;}if(any)rwGMove();},{passive:false});
+const rwTEnd=e=>{for(const t of e.changedTouches)if(rwPts.has(t.identifier)){const p=rwLocal(t.clientX,t.clientY);rwPts.delete(t.identifier);rwGEnd(p,e.type==='touchend');}};
+rwView.addEventListener('touchend',rwTEnd);rwView.addEventListener('touchcancel',rwTEnd);
+rwView.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||S)return;e.preventDefault();try{rwView.setPointerCapture(e.pointerId);}catch(_){}rwPts.set('m',rwLocal(e.clientX,e.clientY));rwGStart();});
+rwView.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||!rwPts.has('m'))return;rwPts.set('m',rwLocal(e.clientX,e.clientY));rwGMove();});
+const rwMEnd=e=>{if(e.pointerType!=='mouse'||!rwPts.has('m'))return;const p=rwLocal(e.clientX,e.clientY);rwPts.delete('m');rwGEnd(p,e.type==='pointerup');};
+rwView.addEventListener('pointerup',rwMEnd);rwView.addEventListener('pointercancel',rwMEnd);
+/* クイックスポイト：丸を指の少し上に出して色を見せる。離すと決まる */
+function rwColorAt(p){const it=rwItem(),src=rwSrc(it),t=rwT();if(!it||!t||!srcW(src))return null;const q=rwToImg(t,p),x=Math.floor(q.x),y=Math.floor(q.y),sw=srcW(src),sh=srcH(src);
+  if(x<0||y<0||x>=sw||y>=sh)return null;let d;
+  try{if(src instanceof HTMLCanvasElement)d=src.getContext('2d').getImageData(x,y,1,1).data;
+    else{if(!rwPC||rwPC._k!==it.key){freeC(rwPC);rwPC=newCanvas(sw,sh);rwPC.getContext('2d').drawImage(src,0,0);rwPC._k=it.key;}d=rwPC.getContext('2d').getImageData(x,y,1,1).data;}}catch(e){return null;}
+  const a=d[3]/255;return'#'+[0,1,2].map(i=>Math.round(d[i]*a+255*(1-a)).toString(16).padStart(2,'0')).join('');}
+function rwEye(p,commit){const hex=rwColorAt(p),ring=$('#rwRing');
+  if(!commit){ring.hidden=false;ring.style.left=p.x+'px';ring.style.top=Math.max(26,p.y-56)+'px';ring.style.background=hex||'transparent';ring.style.borderStyle=hex?'solid':'dashed';return;}
+  if(!hex){toast('絵の上を押してください');return;}setColor(hex);if(tool==='eye')setTool(lastDraw);if(sheet==='tool')renderSheet();toast('参照ウィンドウから色を取りました',1400);}
+function refReset(){const it=rwItem();if(!it)return;rwTs.delete(it.id);rwDraw();}
+/* メニュー（⋮）：資料を追加・資料を削除・資料の位置をリセット */
+function rwMenuClose(){const m=$('#rwMenuPop');if(m)m.remove();}
+$('#rwMenuBtn').onclick=e=>{e.stopPropagation();if($('#rwMenuPop')){rwMenuClose();return;}const it=rwItem(),ref=RW.mode==='ref'&&it;
+  const m=document.createElement('div');m.id='rwMenuPop';m.innerHTML=`<button class="chip" id="rmAdd">${ic('plus')}資料を追加</button>${ref?'<button class="chip" id="rmDel">資料を削除</button>':''}<button class="chip" id="rmReset" ${it?'':'disabled'}>資料の位置をリセット<small>（拡大・回転・移動を元に）</small></button>`;
+  document.body.appendChild(m);const r=$('#rwMenuBtn').getBoundingClientRect(),mr=m.getBoundingClientRect();
+  m.style.left=clamp(r.left,8,innerWidth-mr.width-8)+'px';m.style.top=clamp(r.bottom+6,8,innerHeight-mr.height-8)+'px';
+  ['pointerdown','touchstart'].forEach(t=>m.addEventListener(t,ev=>ev.stopPropagation()));
+  $('#rmAdd',m).onclick=()=>{rwMenuClose();openRefPop();};
+  if(ref)twoTap($('#rmDel',m),async()=>{await refRemove(RW.idx);rwMenuClose();},'もう一度で削除');
+  $('#rmReset',m).onclick=()=>{refReset();rwMenuClose();rwUi(true,true);};
+  rwUi(true);};
+document.addEventListener('pointerdown',e=>{const m=$('#rwMenuPop');if(m&&!m.contains(e.target)&&e.target!==$('#rwMenuBtn')){rwMenuClose();rwUi(true,true);}},true);
+async function refRemove(i){const[gone]=refs.splice(i,1);if(!gone)return;if(gone.own&&gone.key)await Store.delBlob(gone.key);rwTs.delete(gone.id);if(RW.idx>=refs.length)RW.idx=Math.max(0,refs.length-1);rwShaped=null;await saveRefs();saveRW();rwDraw();toast('資料を削除しました（写真の棚・iPadの写真は残ります）',2000);}
+/* 資料を追加する窓 */
 const refFile=$('#refFile');
-async function refAdd(it){if(refs.length>=RW_MAX){toast(`参照の絵は${RW_MAX}枚までです。いらない絵を外してください`,3200);return false;}refs.push({id:uid(),...it});RW.idx=refs.length-1;rwT=null;await saveRefs();saveRW();if(!RW.open)RW.open=true;applyRef();return true;}
+async function refAdd(it){if(refs.length>=RW_MAX){toast(`資料は${RW_MAX}枚までです。いらない資料を削除してください`,3200);return false;}
+  refs.push({id:uid(),...it});RW.idx=refs.length-1;RW.mode='ref';await saveRefs();saveRW();if(!RW.open)RW.open=true;applyRef();return true;}
 refFile.addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';let ok=0;
-  for(let i=0;i<files.length;i++){toast(`参照の絵を保存中 ${i+1} / ${files.length}`,60000);
+  for(let i=0;i<files.length;i++){toast(`資料を読み込み中 ${i+1} / ${files.length}`,60000);
     try{const r=await prepPhoto(files[i]);if(!r){toast('読み込めない形式の写真がありました');continue;}const key=await Store.putBlob(r.blob);if(await refAdd({key,own:true,w:r.w,h:r.h}))ok++;else break;}
-    catch(err){toast('写真を保存できませんでした：'+(err.code||err.message),4000);}}
-  if(ok)toast(`参照の絵を${ok}枚足しました`);if($('#refpop'))renderRefPop();});
+    catch(err){toast('写真を読み込めませんでした：'+(err.code||err.message),4000);}}
+  if(ok){toast(`資料を${ok}枚読み込みました`);closeRefPop();}else if($('#refpop'))renderRefPop();});
 function closeRefPop(){const p=$('#refpop');if(p)p.remove();}
 function openRefPop(){closeRefPop();const bg=document.createElement('div');bg.id='refpop';document.body.appendChild(bg);renderRefPop();
   let bigT=false;bg.onpointerdown=e=>{bigT=e.pointerType==='touch'&&(e.width||0)>40;};bg.onclick=e=>{if(e.target===bg&&!bigT)closeRefPop();};}
-function renderRefPop(){const bg=$('#refpop');if(!bg)return;const hasLive=refs.some(r=>r.live);
-  bg.innerHTML=`<div class="cbox" role="dialog" aria-label="参照ウィンドウの絵"><div class="chd"><b>参照ウィンドウの絵</b><small>ここで足した絵は、どの作品でも使えます（${refs.length} / ${RW_MAX}枚）</small></div>
-  <div class="row"><button class="chip go" id="rfPhoto">${ic('photo')}iPadの写真から</button><button class="chip" id="rfPage">今のページの写し</button><button class="chip" id="rfLive" ${hasLive?'aria-pressed="true"':''}>今のページ（そのまま）</button></div>
-  <div class="sub">今の絵（タップで表示・✕を2回で外す）</div><div class="rflist">${refs.length?'':'<span class="note">まだありません</span>'}</div>
-  <div class="sub">写真の棚から（タップで足す）</div><div class="rflist rfshelf">${photos.length?'':'<span class="note">写真の棚は空です</span>'}</div>
+function renderRefPop(){const bg=$('#refpop');if(!bg)return;
+  bg.innerHTML=`<div class="cbox" role="dialog" aria-label="資料を追加"><div class="chd"><b>資料を追加</b><small>資料はどの作品でも使えます（${refs.length} / ${RW_MAX}枚）。削除しても写真の棚・iPadの写真は消えません</small></div>
+  <div class="row"><button class="chip go" id="rfPhoto">${ic('photo')}iPadの写真から読み込む</button><button class="chip" id="rfPage">今のページの写し</button></div>
+  <div class="sub">写真の棚から（タップで追加）</div><div class="rflist rfshelf">${photos.length?'':'<span class="note">写真の棚は空です</span>'}</div>
+  ${refs.length?'<div class="sub">今の資料（タップで表示・✕を2回で削除）</div><div class="rflist rfcur"></div>':''}
   <div class="row"><button class="chip go" id="rfOk" style="margin-left:auto">閉じる</button></div></div>`;
-  const thumb=(it,cls)=>{const b=document.createElement('button');b.className='rfth '+(cls||'');if(it.live){b.innerHTML='<span class="rflive">今の<br>ページ</span>';}
-    else{const im=document.createElement('img');im.alt='';Store.getUrl(it.key).then(u=>{if(u)im.src=u;});b.appendChild(im);}return b;};
-  const list=$('.rflist',bg);refs.forEach((it,i)=>{const w=document.createElement('div');w.className='rfwrap';const b=thumb(it,i===RW.idx?'on':'');b.setAttribute('aria-label',`${i+1}枚目を表示`);
-    b.onclick=()=>{refShow(i);if(!RW.open)refOpen(true);renderRefPop();};const x=document.createElement('button');x.className='rfx';x.setAttribute('aria-label','この絵を外す');x.textContent='✕';
-    twoTap(x,async()=>{const [gone]=refs.splice(i,1);if(gone&&gone.own&&gone.key)await Store.delBlob(gone.key);if(RW.idx>=refs.length)RW.idx=Math.max(0,refs.length-1);rwT=null;await saveRefs();saveRW();rwDraw();renderRefPop();toast('参照から外しました',1400);},'外す？');
-    w.append(b,x);list.appendChild(w);});
-  const shelf=$('.rfshelf',bg);photos.slice(0,120).forEach(ph=>{const b=thumb(ph);b.setAttribute('aria-label','この写真を参照に足す');b.onclick=async()=>{if(await refAdd({key:ph.key,own:false,w:ph.w,h:ph.h})){toast('参照に足しました',1400);renderRefPop();}};shelf.appendChild(b);});
+  const thumb=k=>{const b=document.createElement('button');b.className='rfth';const im=document.createElement('img');im.alt='';Store.getUrl(k).then(u=>{if(u)im.src=u;});b.appendChild(im);return b;};
+  const shelf=$('.rfshelf',bg);photos.slice(0,120).forEach(ph=>{const b=thumb(ph.key);b.setAttribute('aria-label','この写真を資料に追加');b.onclick=async()=>{if(await refAdd({key:ph.key,own:false,w:ph.w,h:ph.h})){toast('資料に追加しました',1400);closeRefPop();}};shelf.appendChild(b);});
+  const list=$('.rfcur',bg);if(list)refs.forEach((it,i)=>{const w=document.createElement('div');w.className='rfwrap';const b=thumb(it.key);if(RW.mode==='ref'&&i===RW.idx)b.classList.add('on');b.setAttribute('aria-label',`${i+1}枚目を表示`);
+    b.onclick=()=>{refShow(i);if(!RW.open)refOpen(true);closeRefPop();};const x=document.createElement('button');x.className='rfx';x.setAttribute('aria-label','この資料を削除');x.textContent='✕';
+    twoTap(x,async()=>{await refRemove(i);renderRefPop();},'削除？');w.append(b,x);list.appendChild(w);});
   $('.cbox',bg).onpointerdown=e=>e.stopPropagation();
   $('#rfPhoto',bg).onclick=()=>refFile.click();
-  $('#rfPage',bg).onclick=async()=>{if(!cur.page)return;const rc=renderPage(cur.page,1);try{const blob=await canvasBlob(rc,'image/jpeg',.9);const key=await Store.putBlob(blob);if(await refAdd({key,own:true,w:PW,h:PH}))toast(`${work.pages.indexOf(cur.page)+1}ページ目の写しを足しました`,1600);}catch(e){toast('ページの写しを作れませんでした');}finally{freeC(rc);}renderRefPop();};
-  $('#rfLive',bg).onclick=async()=>{const i=refs.findIndex(r=>r.live);if(i>=0){refShow(i);if(!RW.open)refOpen(true);}else if(await refAdd({live:true}))rwLiveRender();rwDraw();renderRefPop();};
+  $('#rfPage',bg).onclick=async()=>{if(!cur.page)return;const rc=renderPage(cur.page,1);try{const blob=await canvasBlob(rc,'image/jpeg',.9);const key=await Store.putBlob(blob);if(await refAdd({key,own:true,w:PW,h:PH})){toast(`${work.pages.indexOf(cur.page)+1}ページ目の写しを追加しました`,1600);closeRefPop();}}catch(e){toast('ページの写しを作れませんでした');}finally{freeC(rc);}};
   $('#rfOk',bg).onclick=closeRefPop;}
 new ResizeObserver(()=>{if(!rwEl.hidden){placeRW();rwDraw();}}).observe($('#deskWrap'));
 
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v45',pages:[
-`確認部屋 v45（Claudeより）
-参照ウィンドウの確認です。
-3分で終わります。1ページずつ下へ。
-（v44の部屋がまだなら、そちらも）`,
-`① 開く・絵を足す
+const ROOM={ver:'v46',pages:[
+`確認部屋 v46（Claudeより）
+参照ウィンドウを作り直しました
+（アイビスの説明書に合わせた形）。
+3分で終わります。1ページずつ下へ。`,
+`① ふだんは絵だけ
 1. 上の帯の「参照」を押す
-　→ 左上に小さな窓が出ること
-2. 「＋ 絵を足す」→「iPadの写真から」
-　で好きな絵を1枚選ぶ
-3. 「今のページの写し」も押す
-4. 「閉じる」→ 窓の ‹ › で
-　2枚が切り替わること`,
-`② 動かす・大きさ・拡大
-1. 窓の上の帯のつぶつぶの所を
-　つかんで動かす
-2. 右下の角（ななめ線）を引っぱって
-　大きくする
-3. 窓の中を2本指で広げる・1本指で動かす
-4. 窓の中を2回タップ → 元の大きさ
-（ページの方は拡大・取り消しされないこと）`,
-`③ 色を取る・今のページ
-1. 窓の中の絵を長押し（約0.5秒）
-　→ その色がペンの色になること
-2. ＋ →「今のページ（そのまま）」
-3. ペンでページに描く
-　→ 少しして窓の中にも出ること
-4. 開き直しても、窓と絵が残っていること`]};
+　→ 今のページ全体が小さく出る
+　（キャンバスモード）
+2. 少し待つ → ボタンが消えて
+　絵だけになること
+3. 窓を1回タップ → ボタンが出る`,
+`② 動かす・大きさ
+1. ボタンが出ている間に、上のまん中の
+　白い棒（移動バー）をつかんで動かす
+2. 左下か右下の角を引っぱる
+　→ 絵の形のまま大きさが変わること`,
+`③ 資料を見る
+1. 左上のボタン（写真の絵）を押す
+　→ 資料モード。「＋ 資料を追加」から
+　iPadの写真を1枚選ぶ
+2. 窓の形が、その写真の縦横に
+　変わること（余白が出ない）
+3. 2本指で拡大・回転、2回タップで戻る
+4. 長押し → 指の上に丸が出る。
+　動かして離すと、その色がペンの色に`]};
 async function ensureRoom(){
   let done='';try{done=localStorage.getItem('tyk-room')||'';}catch(e){}
   if(done===ROOM.ver||Store.mode==='memory')return false;
