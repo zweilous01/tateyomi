@@ -355,6 +355,30 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
 #kcorn .ck{position:absolute;width:calc(34px / var(--s));height:calc(34px / var(--s));margin:calc(-17px / var(--s)) 0 0 calc(-17px / var(--s));border-radius:50%;background:#fff;border:calc(4px / var(--s)) solid #f08a24;box-shadow:0 0 0 calc(1px / var(--s)) rgb(0 0 0 / .3);pointer-events:auto;touch-action:none;cursor:grab}
 #selbox.kbox .ch{display:block}
 #selbox.kbox .handle{display:none}
+/* 参照ウィンドウ */
+#refWin{position:absolute;z-index:8;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgb(0 0 0 / .22);overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#refWin[hidden]{display:none}#refWin.drag{opacity:.85}
+#rwHead{display:flex;align-items:center;gap:2px;padding:2px 4px;border-bottom:1px solid var(--line);cursor:grab;flex:none}
+#rwHead .ib{width:42px;height:42px;font-size:20px;color:var(--fg)}#rwHead .ib:disabled{opacity:.3}
+#rwNo{min-width:40px;text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
+.rwgrip{flex:1;align-self:stretch;background:radial-gradient(circle,var(--line) 1.4px,transparent 1.6px) center/8px 8px}
+#rwView{position:relative;flex:1;min-height:0;background:var(--chip);overflow:hidden;touch-action:none}
+#rwCv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#rwLbl{position:absolute;left:6px;bottom:6px;font-size:11px;padding:2px 6px;border-radius:6px;background:rgb(0 0 0 / .55);color:#fff;pointer-events:none}
+#rwRing{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0 / .5),0 2px 6px rgb(0 0 0 / .3);pointer-events:none}
+.rwmsg{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;text-align:center;font-size:13px;color:var(--muted);padding:8px}.rwmsg[hidden]{display:none}.rwmsg p{margin:0}.rwmsg .chip{min-height:44px}
+#rwSize{position:absolute;right:0;bottom:0;width:30px;height:30px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 52%,var(--muted) 52%,var(--muted) 58%,transparent 58%,transparent 70%,var(--muted) 70%,var(--muted) 76%,transparent 76%)}
+#refpop{position:fixed;inset:0;z-index:65;background:rgb(0 0 0 / .25);display:grid;place-items:center;padding:16px;touch-action:none}
+#refpop .cbox{width:min(520px,100%);max-height:calc(100% - 20px);overflow-y:auto;background:var(--surface);border-radius:16px;padding:12px;display:grid;gap:10px;box-shadow:0 10px 30px rgb(0 0 0 / .3);touch-action:pan-y}
+#refpop .chip{min-height:44px}#refpop .sub{font-size:12px;font-weight:700;color:var(--muted)}
+.rflist{display:flex;flex-wrap:wrap;gap:8px}
+.rfwrap{position:relative}
+.rfth{width:72px;height:72px;padding:0;border:2px solid var(--line);border-radius:10px;background:var(--chip);overflow:hidden;display:grid;place-items:center}
+.rfth.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.rfth img{width:100%;height:100%;object-fit:cover;display:block}
+.rflive{font-size:12px;font-weight:700;color:var(--accent);line-height:1.3}
+.rfx{position:absolute;right:-6px;top:-6px;min-width:30px;height:30px;padding:0 6px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:700;color:var(--fg)}
+.rfx.armed{background:var(--danger);color:#fff;border-color:var(--danger)}
 </style>
 </head><body>
 
@@ -375,6 +399,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
     <button class="ib" id="redoBtn" aria-label="やり直す" data-ic="redo"></button>
     <button class="status" id="status" data-s="saved">保存済み</button>
     <button class="ib fbtn" id="helpBtn" aria-label="便利な操作の一覧" title="便利な操作の一覧">？</button>
+    <button class="ib fbtn" id="refBtn" aria-pressed="false" aria-label="参照ウィンドウ" title="参照ウィンドウ（見本の絵を小さな窓に出す）">参照</button>
     <button class="ib fbtn" id="focusBtn" aria-pressed="false" aria-label="1ページ集中" title="1ページ集中（ほかのページを隠す）">1枚</button>
     <button class="ib" id="phoneBtn" aria-label="スマホで読んでみる" title="スマホで読んでみる" data-ic="phone"></button>
     <button class="ib" id="exportBtn" aria-label="書き出し" data-ic="export"></button>
@@ -391,6 +416,13 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
     <div id="qbar" hidden aria-label="太さと不透明度"></div>
     <aside id="tstrip" hidden aria-label="道具の帯"><button class="ib tsmin" id="tsMin" aria-label="道具の帯を小さくする" data-ic="chevL"></button><div id="tsIn"></div></aside>
     <button id="tsTab" hidden aria-label="道具の帯を出す">道具</button>
+    <div id="refWin" hidden role="dialog" aria-label="参照ウィンドウ">
+      <div id="rwHead"><button class="ib" id="rwPrev" aria-label="前の絵">‹</button><span id="rwNo">0</span><button class="ib" id="rwNext" aria-label="次の絵">›</button><span class="rwgrip" aria-hidden="true"></span><button class="ib" id="rwAdd" aria-label="絵を足す・外す">＋</button><button class="ib" id="rwClose" aria-label="参照ウィンドウを閉じる">✕</button></div>
+      <div id="rwView"><canvas id="rwCv"></canvas><span id="rwLbl" hidden></span><div id="rwRing" hidden></div>
+        <div id="rwEmpty" class="rwmsg"><p>見本にしたい絵を<br>足してください</p><button class="chip go" id="rwEmptyAdd">＋ 絵を足す</button></div>
+        <div id="rwErr" class="rwmsg" hidden><p>この絵を読み込めませんでした<br>（＋ から外せます）</p></div></div>
+      <div id="rwSize" aria-label="大きさを変える"></div>
+    </div>
     <button class="unfold" id="topTab" hidden data-ic="chev">上の帯</button>
     <button class="unfold" id="botTab" hidden data-ic="chevU">道具</button>
     <button class="unfold" id="dockTab" hidden data-ic="photo">写真の棚</button>
@@ -418,6 +450,7 @@ body.t-move .ly.locked .khit polygon{pointer-events:none}
 </div>
 
 <input type="file" id="fileIn" accept="image/*" multiple hidden>
+<input type="file" id="refFile" accept="image/*" multiple hidden>
 <input type="file" id="bkFile" accept=".json,application/json,.tateyomi" hidden>
 <img id="ghost" alt="" hidden>
 <div id="toast" role="status" hidden></div>
@@ -789,7 +822,7 @@ function updUndo(){$('#undoBtn').disabled=!hist.length;$('#redoBtn').disabled=!r
 
 /* ================= 保存 ================= */
 function setStatus(s){const b=$('#status');b.dataset.s=s;b.textContent={saved:'保存済み',dirty:'未保存',saving:'保存中…',error:'保存できません'}[s];}
-function markDirty(){changeVer++;if(!saving)setStatus('dirty');clearTimeout(saveTimer);saveTimer=setTimeout(saveWork,4000);}
+function markDirty(){changeVer++;refLiveSoon();if(!saving)setStatus('dirty');clearTimeout(saveTimer);saveTimer=setTimeout(saveWork,4000);}
 async function saveWork(force){
   if(!work)return;
   if(FLOAT){if(force===true)commitFloat();else{clearTimeout(saveTimer);saveTimer=setTimeout(saveWork,4000);return;}}
@@ -1077,7 +1110,7 @@ function setCurPage(p){
   cur.page=p;cur.layer=p.layers[p.layers.length-1]||null;objSel=false;
   work.pages.forEach(q=>q._sec&&q._sec.classList.toggle('cur',q===p));updSel();
   if(sheet==='layers'||sheet==='tool'||sheet==='material')renderSheet();
-  focusNav(true);
+  focusNav(true);refLiveSoon();
 }
 function pageOp(p,a){
   const i=work.pages.indexOf(p);
@@ -1641,7 +1674,7 @@ function visiblePhotos(){return photos.filter(p=>albumFilter==='all'||(albumFilt
 async function deletePicked(){
   const ids=[...picked];toast('削除しています…',20000);const used=new Set();
   let usedOk=true;try{(await Store.listDocs('works')).forEach(w=>(w.pages||[]).forEach(p=>(p.layers||[]).forEach(l=>{if(l.type==='image')used.add(l.key);})));}catch(e){usedOk=false;}
-  if(work)work.pages.forEach(p=>p.layers.forEach(l=>{if(l.type==='image')used.add(l.key);}));
+  if(work)work.pages.forEach(p=>p.layers.forEach(l=>{if(l.type==='image')used.add(l.key);}));refs.forEach(r=>{if(r.key)used.add(r.key);});/* 参照ウィンドウで使っている写真の中身も残す */
   for(const id of ids){const ph=photos.find(p=>p.id===id);if(!ph)continue;try{await Store.delDoc('photos',id);if(usedOk&&!used.has(ph.key))await Store.delBlob(ph.key);photos=photos.filter(p=>p.id!==id);}catch(e){}}
   picked.clear();toast(`削除しました${used.size?'（作品で使っている写真は作品の中には残ります）':''}`,3200);renderSheet();
 }
@@ -1870,7 +1903,7 @@ function applyUI(){
   $('#editor .top').hidden=!UI.top;$('#topTab').hidden=UI.top;
   $('.tbar').hidden=!UI.bot;$('#botTab').hidden=UI.bot;if(!UI.bot&&sheet){sheet=null;renderSheet();}
   dockVis();$('#botTab').style.left='';
-  dockSoon();requestAnimationFrame(applyZoom);
+  dockSoon();requestAnimationFrame(applyZoom);applyRef();
 }
 /* ================= 道具の縦の帯（試し中） ================= */
 const TB_ITEMS=[...$('.tbar').children].filter(c=>c.id!=='botFold');
@@ -2023,6 +2056,7 @@ const HELP=[
  ['太さ・不透明度のつまみ',[['数字を押す','数字を打って決める・よく使う値を選ぶ'],['−/＋ を押したまま','続けて変わる']]],
  ['レイヤー・ページ',[['レイヤーの帯を長押し','つかんで並べ替え'],['レイヤーの帯を押して動かさずに離す','くわしい設定'],['上の帯の「1枚」','今のページだけ表示（◀ ▶ で移動、＋で足す）'],['文字を別のページの上までドラッグ','そのページへ移す']]],
  ['写真・文字',[['写真の棚の写真を上へスワイプ','ページに貼る'],['「移動」で文字・写真を動かす','ページの真ん中などにそろう線が出る']]],
+ ['参照ウィンドウ（上の帯の「参照」）',[['窓の上の帯（つぶつぶ）をつかむ','窓を動かす。右下の角で大きさを変える'],['‹ ›','見本の絵を切り替える。＋で足す・外す'],['窓の中を1本指で動かす・2本指で広げる','絵を動かす・拡大（2回タップで元に戻す）'],['窓の中を長押し','その場所の色を取る（スポイトの道具ならタップでも）']]],
  ['キーボード（つないだとき）',[['b / e / g / u / i / l / v','ペン / 消しゴム / 塗りつぶし / 図形 / スポイト / 範囲選択 / 移動']]]];
 function helpSheet(){
   sheetEl.innerHTML=head('便利な操作の一覧','忘れたらいつでもここで')+HELP.map(([t,rows])=>`<div class="hgrp"><b>${t}</b>${rows.map(([a,b])=>`<div class="hrow"><span>${a}</span><small>${b}</small></div>`).join('')}</div>`).join('');
@@ -2094,7 +2128,7 @@ function exportSheet(){
   await Store.init();
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
   Promise.all(FONTS.map(f=>document.fonts.load(`${f.w} 24px ${f.fam}`,'あア字!').catch(()=>{}))).then(()=>{if(work)work.pages.forEach(p=>p.layers.forEach(l=>{if(l.type==='text'||l.type==='talk')paintLayer(l);}));updSel();});
-  await loadLibrary();
+  await loadLibrary();await loadRefs();
   let list=[];try{list=await Store.listDocs('works');}catch(e){}
   $('#boot').hidden=true;
   if(!list.length)startWork(true);else showGallery();
@@ -2213,30 +2247,145 @@ function openTry(){
 }
 $('#tryBtn').onclick=openTry;
 
+/* ================= 参照ウィンドウ（アイビスの参照ウィンドウ・クリスタのサブビュー・Procreateの参照と同じ役目）================= */
+/* 見本の絵を小さな窓に出す。絵は全部の作品で共通（meta/refs）。窓の開閉・場所・大きさ・何枚目かはこのiPadに覚える */
+let refs=[];const RW={open:false,x:null,y:null,w:280,h:260,idx:0};
+try{Object.assign(RW,JSON.parse(localStorage.getItem('tyk-ref')||'{}'));}catch(e){}
+const rwEl=$('#refWin'),rwView=$('#rwView'),rwCv=$('#rwCv'),RW_MAX=30;
+let rwT=null,rwLiveC=null,rwPC=null,rwLong=null,rwG=null,rwTap=0;const rwP=new Map();
+function saveRW(){try{localStorage.setItem('tyk-ref',JSON.stringify(RW));}catch(e){}}
+async function loadRefs(){try{const m=await Store.getDoc('meta','refs');refs=((m&&m.items)||[]).filter(x=>x&&(x.live||x.key));}catch(e){refs=[];}}
+async function saveRefs(){try{await Store.setDoc('meta','refs',{items:refs});}catch(e){toast('参照の絵を覚えられませんでした');}}
+function rwCur(){if(!refs.length)return null;RW.idx=clamp(RW.idx|0,0,refs.length-1);return refs[RW.idx];}
+const srcW=s=>s?(s.naturalWidth||s.width||0):0, srcH=s=>s?(s.naturalHeight||s.height||0):0;
+function rwSrc(it){if(!it)return null;if(it.live){if(!rwLiveC&&cur.page)rwLiveRender();return rwLiveC;}return getImg(it.key);}
+function rwLiveRender(){if(!cur.page)return;const c=renderPage(cur.page,1);if(rwLiveC&&rwLiveC!==c)freeC(rwLiveC);rwLiveC=c;rwLiveC._pid=cur.page.id;}
+/* 今のページ（そのまま）：描き終えて少ししてから描き直す（描いている間は待つ） */
+let rwLiveT=null;
+function refLiveSoon(){try{const it=RW.open&&rwCur();if(!it||!it.live)return;clearTimeout(rwLiveT);rwLiveT=setTimeout(()=>{if(S){refLiveSoon();return;}const pid=rwLiveC&&rwLiveC._pid;rwLiveRender();if(pid!==(cur.page&&cur.page.id))rwT=null;rwDraw();},450);}catch(e){}}
+function applyRef(){const on=!!(RW.open&&work);rwEl.hidden=!on;const b=$('#refBtn');if(b)b.setAttribute('aria-pressed',String(on));if(on){const it=rwCur();if(it&&it.live&&cur.page&&(!rwLiveC||rwLiveC._pid!==cur.page.id)){rwLiveRender();rwT=null;}placeRW();rwDraw();}}
+function placeRW(){const wrap=$('#deskWrap'),W=wrap.clientWidth,H=wrap.clientHeight;if(!W||!H)return;
+  const left0=document.body.classList.contains('strip-open')?78:10;
+  const w=Math.round(clamp(RW.w,240,Math.max(240,W-16))),h=Math.round(clamp(RW.h,170,Math.max(170,H-16)));
+  const x=Math.round(clamp(RW.x==null?left0:RW.x,0,Math.max(0,W-w))),y=Math.round(clamp(RW.y==null?10:RW.y,0,Math.max(0,H-h)));
+  Object.assign(rwEl.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});}
+function rwFit(src,id){const vw=rwView.clientWidth,vh=rwView.clientHeight,sw=srcW(src),sh=srcH(src);if(!vw||!vh||!sw||!sh)return;
+  const s=Math.min(vw/sw,vh/sh);rwT={id,s,fs:s,tx:(vw-sw*s)/2,ty:(vh-sh*s)/2,vw,vh};}
+function rwDraw(){if(rwEl.hidden)return;const it=rwCur(),n=refs.length,dpr=devicePixelRatio||1;
+  $('#rwNo').textContent=n?`${RW.idx+1} / ${n}`:'0';$('#rwPrev').disabled=n<2;$('#rwNext').disabled=n<2;
+  const vw=rwView.clientWidth,vh=rwView.clientHeight,c=rwCv,g=c.getContext('2d');
+  if(c.width!==Math.round(vw*dpr)||c.height!==Math.round(vh*dpr)){c.width=Math.max(1,Math.round(vw*dpr));c.height=Math.max(1,Math.round(vh*dpr));}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
+  const msg=$('#rwEmpty');msg.hidden=!!it;$('#rwErr').hidden=true;$('#rwLbl').textContent=it&&it.live?'今のページ（そのまま）':'';$('#rwLbl').hidden=!(it&&it.live);
+  if(!it)return;const src=rwSrc(it);
+  if(!src||!srcW(src)){if(src&&src._ready&&!src.complete){src._ready.then(()=>{if(rwCur()===it){rwT=null;rwDraw();}});}else $('#rwErr').hidden=false;return;}
+  /* 窓の大きさが変わったら、絵の真ん中を保ったまま合わせ直す */
+  if(rwT&&rwT.id===it.id&&(rwT.vw!==vw||rwT.vh!==vh)){const zoomed=rwT.s/rwT.fs;rwFit(src,it.id);if(zoomed>1.01){const s=rwT.fs*zoomed;rwT.tx=vw/2-(vw/2-rwT.tx)*(s/rwT.s);rwT.ty=vh/2-(vh/2-rwT.ty)*(s/rwT.s);rwT.s=s;}}
+  if(!rwT||rwT.id!==it.id)rwFit(src,it.id);if(!rwT)return;
+  g.setTransform(dpr*rwT.s,0,0,dpr*rwT.s,dpr*rwT.tx,dpr*rwT.ty);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(src,0,0);}
+function refShow(i){if(!refs.length)return;RW.idx=(i+refs.length)%refs.length;rwT=null;saveRW();const it=rwCur();if(it&&it.live)rwLiveRender();rwDraw();}
+function refOpen(on){RW.open=on;saveRW();applyRef();if(on&&!refs.length)toast('参照ウィンドウ：「＋ 絵を足す」で見本の絵を選べます',2600);}
+$('#refBtn').onclick=()=>refOpen(!RW.open);
+$('#rwClose').onclick=()=>refOpen(false);
+$('#rwPrev').onclick=()=>refShow(RW.idx-1);$('#rwNext').onclick=()=>refShow(RW.idx+1);
+$('#rwAdd').onclick=openRefPop;$('#rwEmptyAdd').onclick=openRefPop;
+['pointerdown','touchstart'].forEach(t=>rwEl.addEventListener(t,e=>e.stopPropagation()));
+/* 窓を動かす（上の帯をつかむ）・大きさを変える（右下の角） */
+function rwDragWire(el,mode){el.addEventListener('pointerdown',e=>{if(e.target.closest('button')||S)return;if(e.pointerType==='touch'&&(e.width||0)>40)return;e.preventDefault();
+  const r=rwEl.getBoundingClientRect(),wr=$('#deskWrap').getBoundingClientRect(),st={x:e.clientX,y:e.clientY,X:r.left-wr.left,Y:r.top-wr.top,w:r.width,h:r.height};
+  try{el.setPointerCapture(e.pointerId);}catch(_){}rwEl.classList.add('drag');
+  const mv=ev=>{if(ev.pointerId!==e.pointerId)return;const dx=ev.clientX-st.x,dy=ev.clientY-st.y;
+    if(mode==='move'){RW.x=st.X+dx;RW.y=st.Y+dy;}else{RW.x=st.X;RW.y=st.Y;RW.w=st.w+dx;RW.h=st.h+dy;}placeRW();if(mode!=='move')rwDraw();};
+  const up=ev=>{if(ev.pointerId!==e.pointerId)return;el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);rwEl.classList.remove('drag');
+    const r2=rwEl.getBoundingClientRect(),wr2=$('#deskWrap').getBoundingClientRect();RW.x=r2.left-wr2.left;RW.y=r2.top-wr2.top;RW.w=r2.width;RW.h=r2.height;saveRW();rwDraw();};
+  el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});}
+rwDragWire($('#rwHead'),'move');rwDragWire($('#rwSize'),'size');
+/* 窓の中：1本指で絵を動かす・2本指で拡大・2回タップで元の大きさ・長押しで色を取る（スポイトの道具ならタップでも） */
+const rwLocal=e=>{const r=rwView.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+rwView.addEventListener('pointerdown',e=>{e.preventDefault();if(S||!rwT)return;if(e.pointerType==='touch'&&(e.width||0)>40)return;
+  try{rwView.setPointerCapture(e.pointerId);}catch(_){}rwP.set(e.pointerId,rwLocal(e));clearTimeout(rwLong);
+  if(rwP.size===1){const p=rwLocal(e);rwG={mode:'pan',p0:p,t0:{...rwT},mv:0,at:Date.now()};
+    rwLong=setTimeout(()=>{if(rwG&&rwG.mode==='pan'&&rwG.mv<8){rwG.mode='done';refPick(rwG.last||p);}},500);}
+  else if(rwP.size===2){const[a,b]=[...rwP.values()];rwG={mode:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},t0:{...rwT}};}
+  else rwG={mode:'done'};});
+rwView.addEventListener('pointermove',e=>{if(!rwP.has(e.pointerId)||!rwG||!rwT)return;const p=rwLocal(e);rwP.set(e.pointerId,p);
+  if(rwG.mode==='pan'){const dx=p.x-rwG.p0.x,dy=p.y-rwG.p0.y;rwG.mv=Math.max(rwG.mv,Math.hypot(dx,dy));rwG.last=p;if(rwG.mv<8)return;clearTimeout(rwLong);
+    rwT.tx=rwG.t0.tx+dx;rwT.ty=rwG.t0.ty+dy;rwDraw();}
+  else if(rwG.mode==='pinch'&&rwP.size>=2){const[a,b]=[...rwP.values()],d=Math.hypot(a.x-b.x,a.y-b.y)||1,m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},t0=rwG.t0;
+    const s=clamp(t0.s*d/rwG.d0,rwT.fs*.5,rwT.fs*24),ux=(rwG.m0.x-t0.tx)/t0.s,uy=(rwG.m0.y-t0.ty)/t0.s;rwT.s=s;rwT.tx=m.x-ux*s;rwT.ty=m.y-uy*s;rwDraw();}});
+function rwUp(e){if(!rwP.has(e.pointerId))return;rwP.delete(e.pointerId);clearTimeout(rwLong);const g=rwG;
+  if(g&&g.mode==='pan'&&g.mv<8&&Date.now()-g.at<350&&e.type==='pointerup'){const now=Date.now();
+    if(now-rwTap<320){rwTap=0;rwT=null;rwDraw();}else{rwTap=now;if(tool==='eye')refPick(rwLocal(e));}}
+  if(rwP.size===0)rwG=null;else if(g&&g.mode==='pinch')rwG={mode:'done'};}
+rwView.addEventListener('pointerup',rwUp);rwView.addEventListener('pointercancel',rwUp);
+function refPick(p){const it=rwCur(),src=rwSrc(it);if(!it||!rwT||!srcW(src))return;const x=Math.floor((p.x-rwT.tx)/rwT.s),y=Math.floor((p.y-rwT.ty)/rwT.s),sw=srcW(src),sh=srcH(src);
+  if(x<0||y<0||x>=sw||y>=sh){toast('絵の上を押してください');return;}
+  let d;try{if(src instanceof HTMLCanvasElement)d=src.getContext('2d').getImageData(x,y,1,1).data;
+    else{if(!rwPC||rwPC._k!==it.key){freeC(rwPC);rwPC=newCanvas(sw,sh);rwPC.getContext('2d').drawImage(src,0,0);rwPC._k=it.key;}d=rwPC.getContext('2d').getImageData(x,y,1,1).data;}}catch(e){toast('この絵からは色を取れませんでした');return;}
+  const a=d[3]/255,hex='#'+[0,1,2].map(i=>Math.round(d[i]*a+255*(1-a)).toString(16).padStart(2,'0')).join('');
+  setColor(hex);if(tool==='eye')setTool(lastDraw);if(sheet==='tool')renderSheet();
+  const ring=$('#rwRing');ring.style.left=p.x+'px';ring.style.top=p.y+'px';ring.style.background=hex;ring.hidden=false;clearTimeout(ring._t);ring._t=setTimeout(()=>ring.hidden=true,700);
+  toast('参照の絵から色を取りました',1400);}
+/* 絵を足す・外す窓 */
+const refFile=$('#refFile');
+async function refAdd(it){if(refs.length>=RW_MAX){toast(`参照の絵は${RW_MAX}枚までです。いらない絵を外してください`,3200);return false;}refs.push({id:uid(),...it});RW.idx=refs.length-1;rwT=null;await saveRefs();saveRW();if(!RW.open)RW.open=true;applyRef();return true;}
+refFile.addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';let ok=0;
+  for(let i=0;i<files.length;i++){toast(`参照の絵を保存中 ${i+1} / ${files.length}`,60000);
+    try{const r=await prepPhoto(files[i]);if(!r){toast('読み込めない形式の写真がありました');continue;}const key=await Store.putBlob(r.blob);if(await refAdd({key,own:true,w:r.w,h:r.h}))ok++;else break;}
+    catch(err){toast('写真を保存できませんでした：'+(err.code||err.message),4000);}}
+  if(ok)toast(`参照の絵を${ok}枚足しました`);if($('#refpop'))renderRefPop();});
+function closeRefPop(){const p=$('#refpop');if(p)p.remove();}
+function openRefPop(){closeRefPop();const bg=document.createElement('div');bg.id='refpop';document.body.appendChild(bg);renderRefPop();
+  let bigT=false;bg.onpointerdown=e=>{bigT=e.pointerType==='touch'&&(e.width||0)>40;};bg.onclick=e=>{if(e.target===bg&&!bigT)closeRefPop();};}
+function renderRefPop(){const bg=$('#refpop');if(!bg)return;const hasLive=refs.some(r=>r.live);
+  bg.innerHTML=`<div class="cbox" role="dialog" aria-label="参照ウィンドウの絵"><div class="chd"><b>参照ウィンドウの絵</b><small>ここで足した絵は、どの作品でも使えます（${refs.length} / ${RW_MAX}枚）</small></div>
+  <div class="row"><button class="chip go" id="rfPhoto">${ic('photo')}iPadの写真から</button><button class="chip" id="rfPage">今のページの写し</button><button class="chip" id="rfLive" ${hasLive?'aria-pressed="true"':''}>今のページ（そのまま）</button></div>
+  <div class="sub">今の絵（タップで表示・✕を2回で外す）</div><div class="rflist">${refs.length?'':'<span class="note">まだありません</span>'}</div>
+  <div class="sub">写真の棚から（タップで足す）</div><div class="rflist rfshelf">${photos.length?'':'<span class="note">写真の棚は空です</span>'}</div>
+  <div class="row"><button class="chip go" id="rfOk" style="margin-left:auto">閉じる</button></div></div>`;
+  const thumb=(it,cls)=>{const b=document.createElement('button');b.className='rfth '+(cls||'');if(it.live){b.innerHTML='<span class="rflive">今の<br>ページ</span>';}
+    else{const im=document.createElement('img');im.alt='';Store.getUrl(it.key).then(u=>{if(u)im.src=u;});b.appendChild(im);}return b;};
+  const list=$('.rflist',bg);refs.forEach((it,i)=>{const w=document.createElement('div');w.className='rfwrap';const b=thumb(it,i===RW.idx?'on':'');b.setAttribute('aria-label',`${i+1}枚目を表示`);
+    b.onclick=()=>{refShow(i);if(!RW.open)refOpen(true);renderRefPop();};const x=document.createElement('button');x.className='rfx';x.setAttribute('aria-label','この絵を外す');x.textContent='✕';
+    twoTap(x,async()=>{const [gone]=refs.splice(i,1);if(gone&&gone.own&&gone.key)await Store.delBlob(gone.key);if(RW.idx>=refs.length)RW.idx=Math.max(0,refs.length-1);rwT=null;await saveRefs();saveRW();rwDraw();renderRefPop();toast('参照から外しました',1400);},'外す？');
+    w.append(b,x);list.appendChild(w);});
+  const shelf=$('.rfshelf',bg);photos.slice(0,120).forEach(ph=>{const b=thumb(ph);b.setAttribute('aria-label','この写真を参照に足す');b.onclick=async()=>{if(await refAdd({key:ph.key,own:false,w:ph.w,h:ph.h})){toast('参照に足しました',1400);renderRefPop();}};shelf.appendChild(b);});
+  $('.cbox',bg).onpointerdown=e=>e.stopPropagation();
+  $('#rfPhoto',bg).onclick=()=>refFile.click();
+  $('#rfPage',bg).onclick=async()=>{if(!cur.page)return;const rc=renderPage(cur.page,1);try{const blob=await canvasBlob(rc,'image/jpeg',.9);const key=await Store.putBlob(blob);if(await refAdd({key,own:true,w:PW,h:PH}))toast(`${work.pages.indexOf(cur.page)+1}ページ目の写しを足しました`,1600);}catch(e){toast('ページの写しを作れませんでした');}finally{freeC(rc);}renderRefPop();};
+  $('#rfLive',bg).onclick=async()=>{const i=refs.findIndex(r=>r.live);if(i>=0){refShow(i);if(!RW.open)refOpen(true);}else if(await refAdd({live:true}))rwLiveRender();rwDraw();renderRefPop();};
+  $('#rfOk',bg).onclick=closeRefPop;}
+new ResizeObserver(()=>{if(!rwEl.hidden){placeRW();rwDraw();}}).observe($('#deskWrap'));
+
 /* ================= 確認部屋（版ごとに1つだけ足す。今ある作品には触れない）================= */
-const ROOM={ver:'v44',pages:[
-`確認部屋 v44（Claudeより）
+const ROOM={ver:'v45',pages:[
+`確認部屋 v45（Claudeより）
+参照ウィンドウの確認です。
 3分で終わります。1ページずつ下へ。
-（v43の部屋がまだなら、そちらも）`,
-`① 便利な操作の一覧
-1. 上の帯の「？」を押す
-　→ 右に縦長で、2本指タップなどの
-　便利な操作の一覧が出ること
-2. もう一度「？」で閉じる`,
-`② レイヤーの窓が縦長
-1. 左の帯の「レイヤー」を押す
-　→ レイヤーの窓が右に縦長で出て
-　たくさんのレイヤーが一度に見えること
-2. 下の方が見づらければ教えてください
-（前の形がよければ試し中の機能
-「レイヤーの窓を右に縦長」をオフ）`,
-`③ 消しゴムの不透明度
-1. ペンで黒く太い線を描く
-2. 消しゴムにして、下の横つまみの
-　不透明度を50%にする
-3. 線の上を消す → うすく消えること
-　（1回の線の中では、行き来しても
-　同じうすさ）`]};
+（v44の部屋がまだなら、そちらも）`,
+`① 開く・絵を足す
+1. 上の帯の「参照」を押す
+　→ 左上に小さな窓が出ること
+2. 「＋ 絵を足す」→「iPadの写真から」
+　で好きな絵を1枚選ぶ
+3. 「今のページの写し」も押す
+4. 「閉じる」→ 窓の ‹ › で
+　2枚が切り替わること`,
+`② 動かす・大きさ・拡大
+1. 窓の上の帯のつぶつぶの所を
+　つかんで動かす
+2. 右下の角（ななめ線）を引っぱって
+　大きくする
+3. 窓の中を2本指で広げる・1本指で動かす
+4. 窓の中を2回タップ → 元の大きさ
+（ページの方は拡大・取り消しされないこと）`,
+`③ 色を取る・今のページ
+1. 窓の中の絵を長押し（約0.5秒）
+　→ その色がペンの色になること
+2. ＋ →「今のページ（そのまま）」
+3. ペンでページに描く
+　→ 少しして窓の中にも出ること
+4. 開き直しても、窓と絵が残っていること`]};
 async function ensureRoom(){
   let done='';try{done=localStorage.getItem('tyk-room')||'';}catch(e){}
   if(done===ROOM.ver||Store.mode==='memory')return false;
