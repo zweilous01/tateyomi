@@ -2361,8 +2361,10 @@ function rwGEnd(p,ok){clearTimeout(rwLong);const g=rwG;
   else if(g&&g.mode==='pan'&&ok&&g.mv<10&&Date.now()-g.at<350&&rwPts.size===0){const now=Date.now();
     if(now-rwLastTap<320){rwLastTap=0;refReset();}else{rwLastTap=now;if(tool==='eye')rwEye(p,true);else if(g.uiWas){rwUi(false);rwG=null;return;}}}
   if(rwPts.size===0){rwG=null;rwUi(true,true);}else if(g&&g.mode==='pinch')rwG={mode:'done'};}
-rwView.addEventListener('touchstart',e=>{e.preventDefault();if(S)return;for(const t of e.changedTouches){if((t.radiusX||0)>30)continue;rwPts.set(t.identifier,rwLocal(t.clientX,t.clientY));}rwGStart();},{passive:false});
-rwView.addEventListener('touchmove',e=>{e.preventDefault();let any=false;for(const t of e.changedTouches)if(rwPts.has(t.identifier)){rwPts.set(t.identifier,rwLocal(t.clientX,t.clientY));any=true;}if(any)rwGMove();},{passive:false});
+/* 指の大きさでは選ばない（iPadの指は radiusX が大きく出ることがあり、v46では2本目の指が落ちて拡大できなかった）。窓の上の指を毎回数え直す */
+const rwSync=e=>{for(const k of [...rwPts.keys()])if(k!=='m'&&![...e.targetTouches].some(t=>t.identifier===k))rwPts.delete(k);for(const t of e.targetTouches)rwPts.set(t.identifier,rwLocal(t.clientX,t.clientY));};
+rwView.addEventListener('touchstart',e=>{e.preventDefault();if(S)return;rwSync(e);rwGStart();},{passive:false});
+rwView.addEventListener('touchmove',e=>{e.preventDefault();if(!rwG)return;const n=rwPts.size;rwSync(e);if(rwPts.size!==n)rwGStart();else rwGMove();},{passive:false});
 const rwTEnd=e=>{for(const t of e.changedTouches)if(rwPts.has(t.identifier)){const p=rwLocal(t.clientX,t.clientY);rwPts.delete(t.identifier);rwGEnd(p,e.type==='touchend');}};
 rwView.addEventListener('touchend',rwTEnd);rwView.addEventListener('touchcancel',rwTEnd);
 rwView.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||S)return;e.preventDefault();try{rwView.setPointerCapture(e.pointerId);}catch(_){}rwPts.set('m',rwLocal(e.clientX,e.clientY));rwGStart();});
